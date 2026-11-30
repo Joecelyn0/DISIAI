@@ -8,7 +8,7 @@ import re
 from typing import Any
 
 from config import settings
-from engine import DetectedContext, Intent, Modality, Situation, Urgency
+from engine import Bandwidth, DetectedContext, Intent, Modality, Situation, Urgency
 from handlers import text_qwen
 
 TECHNICAL_PATTERNS = (
@@ -32,9 +32,27 @@ def _matches(pattern: str, text: str) -> list[str]:
     return sorted(set(re.findall(pattern, text, flags=re.IGNORECASE)))
 
 
-def _heuristic(text: str) -> dict[str, Any]:
+def _normalize_bandwidth(value: str | None) -> Bandwidth:
+    """Normalize browser/network hints into the Bandwidth enum."""
+    raw = (value or "").strip().lower()
+    aliases = {
+        "slow-2g": Bandwidth.LOW,
+        "2g": Bandwidth.LOW,
+        "low": Bandwidth.LOW,
+        "3g": Bandwidth.MEDIUM,
+        "medium": Bandwidth.MEDIUM,
+        "4g": Bandwidth.HIGH,
+        "5g": Bandwidth.HIGH,
+        "high": Bandwidth.HIGH,
+    }
+    return aliases.get(raw, Bandwidth.UNKNOWN)
+
+
+def _heuristic(text: str, bandwidth: Bandwidth) -> dict[str, Any]:
     lowered = text.lower()
     signals: list[str] = []
+    if bandwidth != Bandwidth.UNKNOWN:
+        signals.append(f"bandwidth:{bandwidth.value}")
 
     interpersonal = _matches(INTERPERSONAL_PATTERNS, lowered)
     technical = _matches(TECHNICAL_PATTERNS, lowered)
@@ -81,11 +99,14 @@ def _heuristic(text: str) -> dict[str, Any]:
         "intent": intent,
         "urgency": urgency,
         "situation": situation,
+        "bandwidth": bandwidth,
         "signals": signals,
     }
 
 
-def _llm_extract(text: str, *, use_llm: bool) -> dict[str, Any] | None:
+def _llm_extract(
+    text: str, *, use_llm: bool, bandwidth: Bandwidth
+) -> dict[str, Any] | None:
     if not use_llm or not text_qwen.is_available(timeout=1.0):
         return None
 
@@ -94,6 +115,7 @@ def _llm_extract(text: str, *, use_llm: bool) -> dict[str, Any] | None:
         "intent: technical | quick_question | interpersonal\n"
         "urgency: low | medium | high\n"
         "situation: private | public | hands_free\n"
+        f"Sinyal jaringan dari perangkat: {bandwidth.value}\n"
         "Balas JSON: {\"intent\": ..., \"urgency\": ..., \"situation\": ..., "
         "\"signals\": [alasan singkat]}\n\n"
         f"Pesan: {text}"
@@ -110,6 +132,7 @@ def _llm_extract(text: str, *, use_llm: bool) -> dict[str, Any] | None:
             "intent": intent,
             "urgency": urgency,
             "situation": situation,
+            "bandwidth": bandwidth,
             "signals": [f"llm:{signal}" for signal in signals if isinstance(signal, str)]
             or ["llm"],
         }
@@ -122,15 +145,20 @@ def extract_context(
     *,
     historical_preference: Modality | None = None,
     use_llm: bool | None = None,
+    bandwidth: str | None = None,
 ) -> DetectedContext:
-    """Extract the four SRS context parameters from a text/transcript message."""
+    """Extract SRS context parameters (termasuk sinyal bandwidth dari klien)."""
     enable_llm = settings.extractor_use_llm if use_llm is None else use_llm
-    detected = _llm_extract(text, use_llm=enable_llm) or _heuristic(text)
+    normalized_bandwidth = _normalize_bandwidth(bandwidth)
+    detected = _llm_extract(
+        text, use_llm=enable_llm, bandwidth=normalized_bandwidth
+    ) or _heuristic(text, normalized_bandwidth)
 
     return DetectedContext(
         intent=detected["intent"],
         urgency=detected["urgency"],
         situation=detected["situation"],
+        bandwidth=detected["bandwidth"],
         historical_preference=historical_preference,
         signals=detected["signals"],
     )

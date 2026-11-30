@@ -1,12 +1,20 @@
 """Evaluation logging: every recommendation and the user's decision."""
 
 import json
-import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
+import db
 
-def init_evaluation_table(connection: sqlite3.Connection) -> None:
+
+_NEW_COLUMNS = (
+    ("modality_switch_detected", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("from_modality", "TEXT"),
+    ("to_modality", "TEXT"),
+)
+
+
+def init_evaluation_table(connection: db.Connection) -> None:
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS evaluation_log (
@@ -23,6 +31,14 @@ def init_evaluation_table(connection: sqlite3.Connection) -> None:
         )
         """
     )
+
+    # Migration ringan untuk database yang sudah dibuat sebelum field switch ada.
+    for column, definition in _NEW_COLUMNS:
+        if not db.has_column(connection, "evaluation_log", column):
+            connection.execute(
+                f"ALTER TABLE evaluation_log ADD COLUMN {column} {definition}"
+            )
+
     connection.execute(
         "CREATE INDEX IF NOT EXISTS idx_eval_conversation ON evaluation_log(conversation_id)"
     )
@@ -30,7 +46,7 @@ def init_evaluation_table(connection: sqlite3.Connection) -> None:
 
 
 def log_evaluation(
-    connection: sqlite3.Connection,
+    connection: db.Connection,
     *,
     conversation_id: str,
     detected_context: dict[str, Any],
@@ -40,15 +56,19 @@ def log_evaluation(
     target_modality: str | None = None,
     reason: str = "",
     confidence: float = 0.0,
+    modality_switch_detected: bool = False,
+    from_modality: str | None = None,
+    to_modality: str | None = None,
 ) -> int:
     """Insert one transaction into the evaluation log and return its id."""
-    init_evaluation_table(connection)
-    cursor = connection.execute(
+    return db.insert_and_get_id(
+        connection,
         """
         INSERT INTO evaluation_log (
             timestamp, conversation_id, detected_context, recommended_modality,
-            user_decision, switching_latency_ms, target_modality, reason, confidence
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            user_decision, switching_latency_ms, target_modality, reason, confidence,
+            modality_switch_detected, from_modality, to_modality
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
@@ -60,19 +80,19 @@ def log_evaluation(
             target_modality,
             reason,
             float(confidence),
+            bool(modality_switch_detected),
+            from_modality,
+            to_modality,
         ),
     )
-    connection.commit()
-    return int(cursor.lastrowid)
 
 
 def get_evaluation_logs(
-    connection: sqlite3.Connection,
+    connection: db.Connection,
     *,
     conversation_id: str | None = None,
     limit: int = 100,
 ) -> list[dict[str, Any]]:
-    init_evaluation_table(connection)
     query = "SELECT * FROM evaluation_log"
     params: list[Any] = []
     if conversation_id:

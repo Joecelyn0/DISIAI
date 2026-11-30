@@ -29,8 +29,19 @@ class Settings(BaseSettings):
     extractor_use_llm: bool = True
     llm_timeout_seconds: float = 30.0
 
-    # Local state.
+    # Optional OpenAI-compatible chat endpoint (OpenAI, Claude via proxy, dll).
+    # Kalau diisi, adapter ini dipakai menggantikan Ollama untuk chat + ekstraksi konteks.
+    openai_base_url: str | None = None
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-4o-mini"
+    openai_extractor_model: str = "gpt-4o-mini"
+
+    # State: SQLite by default; set DATABASE_URL to use Neon/Postgres instead.
+    # When DATABASE_URL is present, tables live in POSTGRES_SCHEMA (default: disiai)
+    # so they never collide with the Next.js/Drizzle tables in schema "public".
     sqlite_path: str = "./disiai.db"
+    database_url: str | None = None
+    postgres_schema: str = "disiai"
 
     # Voice input / output.
     whisper_model: str = "small"

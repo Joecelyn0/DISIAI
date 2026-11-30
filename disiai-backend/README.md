@@ -10,7 +10,8 @@ disiai-backend/
 ├── config.py                # settings dari .env (pydantic-settings)
 ├── extractor.py             # ekstraksi intent, urgency, situation, preference
 ├── engine.py                # rule engine + confidence + alasan rekomendasi
-├── memory.py                # SQLite: conversations, messages, preferences, handoff summary
+├── db.py                    # adapter SQLite lokal / Neon-Postgres (schema `disiai`)
+├── memory.py                # conversations, messages, preferences, handoff summary
 ├── logger.py                # tabel evaluation_log (keputusan + latensi)
 ├── handlers/
 │   ├── text_qwen.py         # Qwen 2.5 via Ollama OpenAI-compatible /v1
@@ -33,13 +34,44 @@ Copy-Item .env.example .env
 Ollama belum berjalan? Jalankan `ollama serve` lalu `ollama pull qwen2.5:7b-instruct`.
 Tanpa Ollama, ekstraksi memakai heuristik dan jawaban memakai mode demo.
 
+## Chat endpoint (OpenAI / Claude)
+
+Isi `.env` untuk memakai endpoint OpenAI-compatible. Kredensial hanya dipakai
+di server, tidak pernah dikirim ke browser.
+
+```dotenv
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_EXTRACTOR_MODEL=gpt-4o-mini
+```
+
+Untuk Claude lewat proxy OpenAI-compatible, isi `OPENAI_BASE_URL` dengan URL
+proxy tersebut dan `OPENAI_MODEL` dengan nama model Claude yang disediakan.
+Kalau kosong, backend otomatis memakai Ollama. Cek Aktifnya di `/health`
+melalui `llm_provider` dan `llm_model`.
+
+## Database: SQLite lokal atau Neon/Postgres
+
+Secara default backend memakai `disiai.db` (SQLite lokal). Untuk memakai satu
+database Neon yang sama dengan frontend, isi `DATABASE_URL` di `.env`:
+
+```dotenv
+DATABASE_URL=postgresql://<user>:<password>@<host>/<db>?sslmode=require
+POSTGRES_SCHEMA=disiai
+```
+
+Tabel backend dibuat di schema `disiai`, jadi tidak tabrakan dengan tabel
+Drizzle frontend di schema `public`. Kosongkan `DATABASE_URL` untuk kembali ke
+SQLite (mode offline). Cek aktifnya lewat `GET /health` → `database_backend`.
+
 ## Endpoint utama
 
 | Method | Path | Fungsi |
 |---|---|---|
 | GET | `/health` | status Ollama, DB, dan video mock |
 | POST | `/context/extract` | 4 parameter konteks implisit |
-| POST | `/recommend` | rekomendasi + metadata (belum berpindah modalitas) |
+| POST | `/recommend` | rekomendasi + identifikasi perpindahan modalitas (belum eksekusi) |
 | POST | `/confirm` | `accept`/`reject`, ringkasan konteks, dispatch handler, evaluation log |
 | POST | `/voice/transcribe` | audio → transkrip via Faster-Whisper |
 | GET | `/media/...` | audio/video hasil handler |
@@ -49,7 +81,7 @@ Contoh alur:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/recommend -Method Post -ContentType application/json `
-  -Body '{"conversation_id":"c1","text":"Sibuk menyetir, segera jawab singkat"}'
+  -Body '{"conversation_id":"c1","text":"Sibuk menyetir, segera jawab singkat","bandwidth":"medium"}'
 # lalu kirim message_id ke /confirm dengan decision "accept" atau "reject"
 ```
 

@@ -1,24 +1,18 @@
-"""SQLite-backed conversation memory, preferences and context handoff."""
+"""Conversation memory, preferences and context handoff.
+
+State is stored in SQLite by default, or in the ``disiai`` schema of Neon/Postgres
+when DATABASE_URL is configured. See db.py for the adapter.
+"""
 
 import json
-import sqlite3
-from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any, Iterator
+from typing import Any
 
-from config import settings
+import db
 from logger import init_evaluation_table
 
 
-@contextmanager
-def get_connection() -> Iterator[sqlite3.Connection]:
-    connection = sqlite3.connect(settings.db_path, timeout=10.0, check_same_thread=False)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA journal_mode=WAL")
-    try:
-        yield connection
-    finally:
-        connection.close()
+get_connection = db.get_connection
 
 
 def _now() -> str:
@@ -26,15 +20,20 @@ def _now() -> str:
 
 
 def init_db() -> None:
-    with get_connection() as connection:
-        connection.executescript(
+    with db.get_connection() as connection:
+        if db.DIALECT == "postgres":
+            connection.execute(f"CREATE SCHEMA IF NOT EXISTS {db.SCHEMA}")
+            connection.commit()
+
+        statements = [
             """
             CREATE TABLE IF NOT EXISTS conversations (
                 id TEXT PRIMARY KEY,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
-            );
-
+            )
+            """,
+            """
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 conversation_id TEXT NOT NULL,
@@ -43,26 +42,31 @@ def init_db() -> None:
                 content TEXT NOT NULL,
                 metadata TEXT NOT NULL DEFAULT '{}',
                 created_at TEXT NOT NULL
-            );
-
+            )
+            """,
+            """
             CREATE INDEX IF NOT EXISTS idx_messages_conversation
-                ON messages(conversation_id, id);
-
+                ON messages(conversation_id, id)
+            """,
+            """
             CREATE TABLE IF NOT EXISTS preferences (
                 conversation_id TEXT NOT NULL,
                 modality TEXT NOT NULL,
                 count INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL,
                 PRIMARY KEY (conversation_id, modality)
-            );
-            """
-        )
+            )
+            """,
+        ]
+        for statement in statements:
+            connection.execute(statement)
+        connection.commit()
         init_evaluation_table(connection)
 
 
 def touch_conversation(conversation_id: str) -> None:
     now = _now()
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         connection.execute(
             """
             INSERT INTO conversations (id, created_at, updated_at) VALUES (?, ?, ?)
@@ -82,8 +86,9 @@ def save_message(
     metadata: dict[str, Any] | None = None,
 ) -> int:
     touch_conversation(conversation_id)
-    with get_connection() as connection:
-        cursor = connection.execute(
+    with db.get_connection() as connection:
+        return db.insert_and_get_id(
+            connection,
             """
             INSERT INTO messages (conversation_id, role, modality, content, metadata, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -97,12 +102,10 @@ def save_message(
                 _now(),
             ),
         )
-        connection.commit()
-        return int(cursor.lastrowid)
 
 
 def get_message(message_id: int) -> dict[str, Any] | None:
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         row = connection.execute(
             "SELECT * FROM messages WHERE id = ?", (message_id,)
         ).fetchone()
@@ -114,7 +117,7 @@ def get_message(message_id: int) -> dict[str, Any] | None:
 
 
 def get_messages(conversation_id: str, limit: int = 20) -> list[dict[str, Any]]:
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         rows = connection.execute(
             """
             SELECT * FROM messages WHERE conversation_id = ?
@@ -131,7 +134,7 @@ def get_messages(conversation_id: str, limit: int = 20) -> list[dict[str, Any]]:
 
 
 def get_preference(conversation_id: str) -> str | None:
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         row = connection.execute(
             """
             SELECT modality FROM preferences WHERE conversation_id = ?
@@ -143,15 +146,9 @@ def get_preference(conversation_id: str) -> str | None:
 
 
 def record_preference(conversation_id: str, modality: str) -> None:
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         connection.execute(
-            """
-            INSERT INTO preferences (conversation_id, modality, count, updated_at)
-            VALUES (?, ?, 1, ?)
-            ON CONFLICT(conversation_id, modality) DO UPDATE SET
-                count = count + 1,
-                updated_at = excluded.updated_at
-            """,
+            db.upsert_preference_sql(),
             (conversation_id, modality, _now()),
         )
         connection.commit()

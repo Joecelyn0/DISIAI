@@ -8,6 +8,9 @@ pydantic>=2.9,<3.0
 pydantic-settings>=2.6
 python-dotenv>=1.0
 
+# Optional hosted state: Neon/Postgres (used only when DATABASE_URL is set)
+psycopg[binary]>=3.2,<4
+
 # Local LLM / OpenAI-compatible HTTP calls (Qwen 2.5 via Ollama)
 httpx>=0.27
 

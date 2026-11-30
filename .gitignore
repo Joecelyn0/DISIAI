@@ -1,0 +1,28 @@
+# Dependencies & build output
+**/node_modules/
+**/.next/
+**/.turbo/
+**/dist/
+**/build/
+**/coverage/
+**/out/
+
+# Secrets & local env (template .env.example tetap ikut)
+**/.env
+**/.env.local
+**/.env.*.local
+*.pem
+
+# Python
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Backup history git frontend lama (tidak ikut di-push)
+disiai-frontend/.git-frontend-backup/

@@ -30,10 +30,20 @@ class Modality(str, Enum):
     AVATAR = "avatar"
 
 
+class Bandwidth(str, Enum):
+    """Network signal from the client (Tahap 2: bandwidth variable)."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    UNKNOWN = "unknown"
+
+
 class DetectedContext(BaseModel):
     intent: Intent
     urgency: Urgency
     situation: Situation
+    bandwidth: Bandwidth = Bandwidth.UNKNOWN
     historical_preference: Modality | None = None
     signals: list[str] = Field(default_factory=list)
 
@@ -42,6 +52,7 @@ class DetectedContext(BaseModel):
             "intent": self.intent.value,
             "urgency": self.urgency.value,
             "situation": self.situation.value,
+            "bandwidth": self.bandwidth.value,
             "historical_preference": (
                 self.historical_preference.value if self.historical_preference else None
             ),
@@ -78,6 +89,10 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         add(Modality.TEXT, 0.20, "pesan mengandung kode/teknis")
     if context.situation == Situation.PUBLIC:
         add(Modality.TEXT, 0.55, "ruang publik membutuhkan privasi teks")
+    if context.bandwidth == Bandwidth.LOW:
+        add(Modality.TEXT, 0.45, "bandwidth rendah: teks paling ringan")
+    elif context.bandwidth == Bandwidth.HIGH:
+        add(Modality.AVATAR, 0.10, "bandwidth tinggi mendukung video/avatar")
 
     # Voice: hands-free or urgent/quick answers.
     if context.situation == Situation.HANDS_FREE:

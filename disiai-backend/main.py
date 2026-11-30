@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import db
 from config import settings
 from engine import DetectedContext, Modality, Recommendation, recommend
 from extractor import extract_context
@@ -46,6 +47,7 @@ class ExtractRequest(BaseModel):
     conversation_id: str
     text: str
     use_llm: bool | None = None
+    bandwidth: str | None = None
 
 
 class RecommendRequest(BaseModel):
@@ -53,6 +55,7 @@ class RecommendRequest(BaseModel):
     text: str = Field(min_length=1)
     input_modality: Modality = Modality.TEXT
     use_llm: bool | None = None
+    bandwidth: str | None = None
 
 
 class ConfirmRequest(BaseModel):
@@ -69,8 +72,11 @@ def health() -> dict[str, Any]:
         "env": settings.env,
         "ollama_reachable": text_qwen.is_available(),
         "ollama_model": settings.ollama_model,
-        "database": str(settings.db_path),
-        "database_ready": settings.db_path.exists(),
+        "llm_provider": text_qwen.provider(),
+        "llm_model": text_qwen.active_model(),
+        "database_backend": db.backend_name(),
+        "database": db.display_name(),
+        "database_ready": db.is_ready(),
         "mock_video_ready": settings.resolve_path(settings.mock_video_path).exists(),
     }
 
@@ -82,6 +88,7 @@ def extract(request: ExtractRequest) -> dict[str, Any]:
         request.text,
         historical_preference=preference,
         use_llm=request.use_llm,
+        bandwidth=request.bandwidth,
     )
     return context.as_dict()
 
@@ -94,27 +101,38 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
         request.text,
         historical_preference=preference,
         use_llm=request.use_llm,
+        bandwidth=request.bandwidth,
     )
     suggestion = recommend(context, request.text)
+
+    from_modality = request.input_modality.value
+    to_modality = suggestion.recommended_modality.value
+    switch_detected = to_modality != from_modality
 
     message_id = save_message(
         conversation_id=request.conversation_id,
         role="user",
-        modality=request.input_modality.value,
+        modality=from_modality,
         content=request.text,
         metadata={
             "detected_context": context.as_dict(),
             "recommendation": suggestion.model_dump(mode="json"),
             "recommended_at_ms": int(time.time() * 1000),
-            "input_modality": request.input_modality.value,
+            "input_modality": from_modality,
+            "modality_switch_detected": switch_detected,
+            "from_modality": from_modality,
+            "to_modality": to_modality,
         },
     )
     return {
         "conversation_id": request.conversation_id,
         "message_id": message_id,
-        "current_modality": request.input_modality.value,
+        "current_modality": from_modality,
         "detected_context": context.as_dict(),
-        "recommended_modality": suggestion.recommended_modality.value,
+        "recommended_modality": to_modality,
+        "modality_switch_detected": switch_detected,
+        "from_modality": from_modality,
+        "to_modality": to_modality,
         "reason": suggestion.reason,
         "confidence": suggestion.confidence,
         "scores": suggestion.scores,
@@ -215,6 +233,9 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
         target_modality=target.value,
         reason=suggestion.reason,
         confidence=suggestion.confidence,
+        modality_switch_detected=bool(metadata.get("modality_switch_detected", False)),
+        from_modality=metadata.get("from_modality"),
+        to_modality=metadata.get("to_modality"),
     )
 
     return {
@@ -230,9 +251,7 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
 
 
 def _log_with_connection(**kwargs: Any) -> int:
-    from memory import get_connection
-
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         return log_evaluation(connection, **kwargs)
 
 
@@ -258,7 +277,5 @@ def evaluations(conversation_id: str | None = None, limit: int = 100) -> dict[st
 
 
 def _logs_with_connection(**kwargs: Any) -> list[dict[str, Any]]:
-    from memory import get_connection
-
-    with get_connection() as connection:
+    with db.get_connection() as connection:
         return get_evaluation_logs(connection, **kwargs)
