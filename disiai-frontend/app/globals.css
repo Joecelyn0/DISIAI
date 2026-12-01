@@ -498,3 +498,42 @@ textarea:focus-visible {
 [data-testid="artifact"] {
   isolation: isolate;
 }
+
+/* DISIAI routing lab — self-contained dark control-room backdrop */
+.disiai-lab {
+  color-scheme: dark;
+}
+
+.disiai-grid {
+  background-image:
+    linear-gradient(to right, rgb(148 163 184 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(148 163 184 / 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(
+    ellipse 80% 65% at 50% 30%,
+    black 35%,
+    transparent 100%
+  );
+}
+
+.disiai-map-grid {
+  background-image:
+    linear-gradient(to right, rgb(34 211 238 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(34 211 238 / 0.055) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(
+    ellipse 70% 70% at 50% 44%,
+    black 20%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disiai-lab *,
+  .disiai-lab *::before,
+  .disiai-lab *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
