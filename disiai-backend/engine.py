@@ -1,5 +1,6 @@
 """Deterministic rule-based modality recommendation engine."""
 
+import re
 from enum import Enum
 from typing import Any
 
@@ -75,6 +76,64 @@ def _initial_scores() -> dict[Modality, float]:
     return {modality: 0.0 for modality in Modality}
 
 
+# Permintaan modalitas yang diucapkan langsung oleh pengguna, misalnya
+# "bisa pindah modalitas ke voice?" atau "kasih jawaban pakai suara".
+_MODALITY_REQUEST_PATTERNS: dict[Modality, tuple[str, ...]] = {
+    Modality.VOICE: (
+        r"\b(?:pindah(?:kan)?|ganti|ubah|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\bvoice\b",
+        r"\bvoice\s*(?:saja|aja|ya|dong|nih)\b",
+        r"\b(?:jawab|kirim|sampaikan|beri|kasih)\b.{0,30}\b(?:suara|voice)\b",
+        r"\b(?:dengar|denger|mendengar)\b.{0,20}\b(?:jawaban|suara)\b",
+    ),
+    Modality.TEXT: (
+        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\btext\b",
+        r"\b(?:teks|text)\s*(?:saja|aja|ya|dong|nih)\b",
+        r"\b(?:tulis|ketik)\s+(?:jawaban|responsnya|saja)\b",
+    ),
+    Modality.AVATAR: (
+        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\bavatar\b",
+        r"\bavatar\s*(?:saja|aja|ya|dong|nih)\b",
+    ),
+}
+
+_NEGATED_MODALITY_PATTERN = (
+    r"\b(?:jangan|tidak|tanpa|matikan|nonaktifkan)\b.{0,30}"
+    r"\b(?:suara|voice|teks|text|avatar|video)\b"
+)
+
+_NEGATION_WORDS: dict[Modality, tuple[str, ...]] = {
+    Modality.VOICE: ("suara", "voice"),
+    Modality.TEXT: ("teks", "text"),
+    Modality.AVATAR: ("avatar", "video"),
+}
+
+
+def _explicit_modality_request(text: str) -> Modality | None:
+    """Detect a direct user request, ignoring negations such as 'jangan pakai suara'."""
+    lowered = text.lower()
+    candidates: list[tuple[int, Modality]] = []
+    for modality, patterns in _MODALITY_REQUEST_PATTERNS.items():
+        for pattern in patterns:
+            match = re.search(pattern, lowered)
+            if match:
+                candidates.append((match.end(), modality))
+    if not candidates:
+        return None
+
+    negated: set[Modality] = set()
+    for match in re.finditer(_NEGATED_MODALITY_PATTERN, lowered):
+        phrase = match.group(0)
+        for modality, words in _NEGATION_WORDS.items():
+            if any(word in phrase for word in words):
+                negated.add(modality)
+
+    valid = [(position, modality) for position, modality in candidates if modality not in negated]
+    if not valid:
+        return None
+    # Kalau beberapa modalitas disebut, yang terakhir dimaksudkan (mis. "dari X ke Y").
+    return max(valid)[1]
+
+
 def recommend(context: DetectedContext, text: str = "") -> Recommendation:
     """Apply the SRS rules and return a recommendation (never auto-switch)."""
     scores = _initial_scores()
@@ -120,6 +179,15 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         add(Modality.AVATAR, 0.90, "kebutuhan simulasi wawancara/konsultasi/refleksi")
     if context.situation == Situation.PRIVATE:
         add(Modality.AVATAR, 0.20, "konteks privat mendukung tatap muka virtual")
+
+    # Direct user request wins over inferred context, but still goes through HITL.
+    explicit_modality = _explicit_modality_request(text)
+    if explicit_modality is not None:
+        add(
+            explicit_modality,
+            1.00,
+            f"pengguna secara eksplisit meminta modalitas {explicit_modality.value}",
+        )
 
     # Historical preference is only a small tie-breaker, never an override.
     if context.historical_preference:
