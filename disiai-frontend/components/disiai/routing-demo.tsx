@@ -1,3 +1,4 @@
+// biome-ignore-all lint/performance/noJsxPropsBind: Demo handlers are intentionally local to each control.
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -5,41 +6,49 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
-  BarChart3,
+  Bell,
+  Check,
   CheckCircle2,
+  ChevronRight,
+  Clock3,
   Code2,
-  Cpu,
   Eye,
   Gauge,
   HelpCircle,
+  History,
+  Home,
   Loader2,
   Lock,
+  Menu,
+  MessageCircle,
   Mic,
+  MoreHorizontal,
+  Paperclip,
   Pause,
   Play,
-  Radio,
+  Plus,
   RotateCcw,
-  ScanText,
+  Search,
+  Send,
+  Settings,
   ShieldCheck,
-  Sliders,
   Sparkles,
-  ThumbsDown,
-  ThumbsUp,
   Timer,
-  Type,
+  UserRound,
   Users,
-  Video,
   Volume2,
+  WandSparkles,
   Wifi,
   X,
-  Zap,
 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type ModalityId = "text" | "voice" | "avatar";
+type PageId = "home" | "chat" | "history" | "settings";
 
 type DetectedContext = {
   intent: string;
@@ -97,118 +106,162 @@ type ConfirmData = {
   switching_latency_ms: number;
 };
 
-type ModalityVisual = {
-  label: string;
-  icon: LucideIcon;
-  tagline: string;
-  hex: string;
-  position: string;
-  end: { x: string; y: string };
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  modality?: ModalityId;
+  time: string;
 };
 
-const MODALITY_VISUAL: Record<ModalityId, ModalityVisual> = {
+type ModalityMeta = {
+  detail: string;
+  eyebrow: string;
+  icon: LucideIcon;
+  label: string;
+  tone: ModalityId;
+};
+
+const MODALITY_META: Record<ModalityId, ModalityMeta> = {
   avatar: {
-    end: { x: "50%", y: "84%" },
-    hex: "#34d399",
-    icon: Video,
-    label: "AVATAR",
-    position: "bottom-[9%] left-1/2 -translate-x-1/2",
-    tagline: "Tatap muka virtual",
+    detail: "Untuk percakapan santai dengan respons visual.",
+    eyebrow: "Imersif & personal",
+    icon: UserRound,
+    label: "Avatar",
+    tone: "avatar",
   },
   text: {
-    end: { x: "11%", y: "18%" },
-    hex: "#22d3ee",
-    icon: Type,
-    label: "TEXT",
-    position: "left-[3%] top-[8%]",
-    tagline: "Presisi & analisis",
+    detail: "Terbaik untuk tugas, riset, dan hal yang ingin kamu baca ulang.",
+    eyebrow: "Terstruktur & fleksibel",
+    icon: MessageCircle,
+    label: "Text",
+    tone: "text",
   },
   voice: {
-    end: { x: "89%", y: "18%" },
-    hex: "#a78bfa",
+    detail: "Cocok saat kamu ingin berpikir dengan berbicara.",
+    eyebrow: "Cepat & natural",
     icon: Mic,
-    label: "VOICE",
-    position: "right-[3%] top-[8%]",
-    tagline: "Cepat & hands-free",
+    label: "Voice",
+    tone: "voice",
   },
 };
 
 const MODALITIES: ModalityId[] = ["text", "voice", "avatar"];
 
-const PIPELINE = [
-  { icon: ScanText, id: 1, label: "EXTRACT" },
-  { icon: Sliders, id: 2, label: "RULES" },
-  { icon: BarChart3, id: 3, label: "SCORE" },
-  { icon: ShieldCheck, id: 4, label: "HITL" },
-] as const;
-
-const EXAMPLES: { icon: LucideIcon; label: string; text: string }[] = [
+const EXAMPLES: { label: string; text: string }[] = [
   {
-    icon: Mic,
     label: "Menyetir",
     text: "Sibuk menyetir, segera jawab singkat",
   },
   {
-    icon: Code2,
     label: "Debug kode",
     text: "Tolong analisis kode Python ini dan jelaskan error-nya",
   },
   {
-    icon: Eye,
     label: "Ruang publik",
     text: "Saya sedang di depan banyak orang, jangan tampilkan suara",
   },
   {
-    icon: Users,
     label: "Wawancara",
     text: "Simulasi wawancara kerja, saya ingin latihan",
   },
 ];
 
-const INTENT_META: Record<string, { label: string; icon: LucideIcon }> = {
+const HISTORY_ITEMS: {
+  day: string;
+  id: string;
+  mode: ModalityId;
+  preview: string;
+  time: string;
+  title: string;
+}[] = [
+  {
+    day: "Hari ini",
+    id: "h1",
+    mode: "text",
+    preview: "Bantu aku menyusun alur presentasi yang...",
+    time: "14.30",
+    title: "Strategi presentasi penelitian",
+  },
+  {
+    day: "Hari ini",
+    id: "h2",
+    mode: "voice",
+    preview: "Mari kita mulai dari pertanyaan pertama...",
+    time: "09.12",
+    title: "Latihan wawancara organisasi",
+  },
+  {
+    day: "Kemarin",
+    id: "h3",
+    mode: "text",
+    preview: "Tiga ide yang dapat diterapkan di kampus...",
+    time: "20.10",
+    title: "Diskusi pengelolaan sampah",
+  },
+  {
+    day: "Kemarin",
+    id: "h4",
+    mode: "avatar",
+    preview: "Kedengarannya hari ini cukup panjang...",
+    time: "22.48",
+    title: "Teman cerita malam",
+  },
+];
+
+const PURPOSES = [
+  "Mengerjakan tugas",
+  "Mencari informasi",
+  "Berdiskusi santai",
+];
+const SITUATIONS = [
+  "Bisa mengetik dengan nyaman",
+  "Lebih nyaman berbicara",
+  "Ingin interaksi yang ekspresif",
+];
+
+const INTENT_META: Record<string, { icon: LucideIcon; label: string }> = {
   interpersonal: { icon: Users, label: "Interpersonal" },
   quick_question: { icon: HelpCircle, label: "Pertanyaan singkat" },
   technical: { icon: Code2, label: "Teknis / analitis" },
 };
 
-const URGENCY_META: Record<string, { label: string; color: string }> = {
-  high: { color: "#fb7185", label: "TINGGI" },
-  low: { color: "#34d399", label: "RENDAH" },
-  medium: { color: "#fbbf24", label: "SEDANG" },
+const URGENCY_LABEL: Record<string, string> = {
+  high: "Urgensi tinggi",
+  low: "Urgensi rendah",
+  medium: "Urgensi sedang",
 };
 
-const SITUATION_META: Record<string, { label: string; icon: LucideIcon }> = {
+const SITUATION_META: Record<string, { icon: LucideIcon; label: string }> = {
   hands_free: { icon: Volume2, label: "Hands-free" },
   private: { icon: Lock, label: "Privat" },
   public: { icon: Eye, label: "Ruang publik" },
 };
 
-const BANDWIDTH_META: Record<string, { label: string; color: string }> = {
-  high: { color: "#34d399", label: "TINGGI" },
-  low: { color: "#fb7185", label: "RENDAH" },
-  medium: { color: "#fbbf24", label: "SEDANG" },
-  unknown: { color: "#64748b", label: "UNKNOWN" },
+const BANDWIDTH_LABEL: Record<string, string> = {
+  high: "Bandwidth tinggi",
+  low: "Bandwidth rendah",
+  medium: "Bandwidth sedang",
+  unknown: "Bandwidth unknown",
 };
 
-const WAVEFORM = Array.from({ length: 34 }, (_, index) => ({
-  height: 0.22 + ((Math.sin(index * 1.73) + 1) / 2) * 0.72,
-  id: `bar-${index}`,
-  offset: index % 7,
+const HEADLINE: Record<ModalityId, string> = {
+  avatar: "Lebih personal & ekspresif",
+  text: "Fokus tanpa distraksi",
+  voice: "Cepat & hands-free",
+};
+
+const WAVEFORM = Array.from({ length: 32 }, (_, index) => ({
+  height: 0.24 + ((Math.sin(index * 1.63) + 1) / 2) * 0.7,
+  id: `wave-${index}`,
+  offset: index % 6,
 }));
 
-function visualFor(id: string): ModalityVisual {
-  const visual = MODALITY_VISUAL[id as ModalityId];
-  if (visual) {
-    return visual;
+function modeKey(value: string | undefined): ModalityId {
+  if (value === "voice" || value === "avatar") {
+    return value;
   }
-  return {
-    end: { x: "50%", y: "50%" },
-    hex: "#94a3b8",
-    icon: Sparkles,
-    label: id.toUpperCase(),
-    position: "left-1/2 top-1/2",
-    tagline: "Modalitas",
-  };
+  return "text";
 }
 
 function detectBandwidth(): string {
@@ -270,72 +323,21 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-function PanelHeading({
-  index,
-  title,
-  note,
-}: {
-  index: string;
-  title: string;
-  note: string;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3 border-white/10 border-b pb-3">
-      <div className="flex items-center gap-2.5">
-        <span className="font-mono text-[10px] tracking-widest text-cyan-300/70">
-          {index}
-        </span>
-        <h2 className="font-mono text-xs font-semibold tracking-[0.18em] text-white uppercase">
-          {title}
-        </h2>
-      </div>
-      <span className="text-right font-mono text-[9px] tracking-wider text-slate-500 uppercase">
-        {note}
-      </span>
-    </div>
-  );
+function clockNow(): string {
+  return new Date().toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-function Telemetry({
-  label,
-  value,
-  color,
-  level,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  color: string;
-  level: number;
-  icon: LucideIcon;
-}) {
+function ModePill({ mode }: { mode: string }) {
+  const meta = MODALITY_META[modeKey(mode)];
+  const Icon = meta.icon;
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-mono text-[9px] tracking-widest text-slate-500 uppercase">
-          <Icon className="size-3" style={{ color }} />
-          {label}
-        </span>
-        <span
-          className="font-mono text-[10px] font-semibold tracking-wider"
-          style={{ color }}
-        >
-          {value}
-        </span>
-      </div>
-      <div className="mt-2 flex gap-1">
-        {[0, 1, 2, 3].map((bar) => (
-          <span
-            className="h-1 flex-1 rounded-full transition-colors duration-500"
-            key={bar}
-            style={{
-              background: bar < level ? color : "rgba(148,163,184,0.14)",
-              boxShadow: bar < level ? `0 0 8px ${color}66` : "none",
-            }}
-          />
-        ))}
-      </div>
-    </div>
+    <span className={cn("disiai-mode-pill", meta.tone)}>
+      <Icon size={13} strokeWidth={1.9} />
+      {meta.label}
+    </span>
   );
 }
 
@@ -390,39 +392,36 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
   }, []);
 
   return (
-    <div className="rounded-xl border border-violet-300/20 bg-violet-400/[0.04] p-3.5">
-      <div className="flex items-center gap-3.5">
-        <motion.button
+    <div className="disiai-audio-card">
+      <div className="disiai-audio-main">
+        <button
           aria-label={playing ? "Jeda audio" : "Putar audio"}
-          className="grid size-11 shrink-0 place-items-center rounded-full border border-violet-300/30 bg-violet-400/15 text-violet-200 transition hover:bg-violet-400/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          className="disiai-play-btn"
           onClick={toggle}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.95 }}
+          type="button"
         >
           {playing ? (
-            <Pause className="size-4" />
+            <Pause size={16} />
           ) : (
-            <Play className="ml-0.5 size-4" />
+            <Play className="disiai-play-icon" size={16} />
           )}
-        </motion.button>
-        <div className="min-w-0 flex-1">
-          <div className="flex h-8 items-center gap-[3px]">
+        </button>
+        <div className="disiai-audio-body">
+          <div className="disiai-wave">
             {WAVEFORM.map((bar) => (
               <motion.span
-                animate={{ opacity: playing ? [0.35, 1, 0.35] : 0.5 }}
-                className="w-full flex-1 rounded-full bg-violet-300/70"
+                animate={{ opacity: playing ? [0.4, 1, 0.4] : 0.55 }}
                 key={bar.id}
                 style={{ height: `${bar.height * 100}%` }}
                 transition={{
-                  delay: bar.offset * 0.06,
-                  duration: 0.7 + bar.offset * 0.16,
-                  ease: "easeInOut",
+                  delay: bar.offset * 0.07,
+                  duration: 0.65 + bar.offset * 0.12,
                   repeat: playing ? Number.POSITIVE_INFINITY : 0,
                 }}
               />
             ))}
           </div>
-          <div className="mt-1 flex items-center justify-between font-mono text-[10px] tracking-wider text-slate-500 tabular-nums">
+          <div className="disiai-audio-time">
             <span>{formatTime(progress)}</span>
             <span>{formatTime(duration)}</span>
           </div>
@@ -430,7 +429,7 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
       </div>
       <input
         aria-label="Posisi audio"
-        className="mt-2 h-1 w-full cursor-pointer accent-violet-400"
+        className="disiai-audio-range"
         max={duration || 0}
         min={0}
         onChange={seek}
@@ -438,7 +437,12 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
         type="range"
         value={progress}
       />
-      <audio className="hidden" preload="metadata" ref={audioRef} src={src}>
+      <audio
+        className="disiai-hidden-audio"
+        preload="metadata"
+        ref={audioRef}
+        src={src}
+      >
         <track
           kind="captions"
           label="Transkrip"
@@ -454,9 +458,12 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
 
 export function RoutingDemo() {
   const conversationId = useRef<string | null>(null);
-  const [text, setText] = useState("");
+  const [page, setPage] = useState<PageId>("home");
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputModality, setInputModality] = useState<ModalityId>("text");
   const [bandwidth, setBandwidth] = useState("unknown");
+  const [today, setToday] = useState("Hari ini");
   const [health, setHealth] = useState<HealthData | null>(null);
   const [healthError, setHealthError] = useState(false);
   const [recommendation, setRecommendation] =
@@ -465,9 +472,27 @@ export function RoutingDemo() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [traceStep, setTraceStep] = useState(0);
+  const [mobileNav, setMobileNav] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState(1);
+  const [purpose, setPurpose] = useState(PURPOSES[0]);
+  const [situation, setSituation] = useState(SITUATIONS[0]);
+  const [voiceListening, setVoiceListening] = useState(false);
+  const [historyFilter, setHistoryFilter] = useState("Semua");
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [showContext, setShowContext] = useState(true);
+  const [smoothMotion, setSmoothMotion] = useState(true);
 
   useEffect(() => {
     setBandwidth(detectBandwidth());
+    setToday(
+      new Date().toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "short",
+        weekday: "long",
+        year: "numeric",
+      })
+    );
     let cancelled = false;
     fetch("/api/disiai/health", { cache: "no-store" })
       .then((response) => {
@@ -498,7 +523,7 @@ export function RoutingDemo() {
     }
     setTraceStep(1);
     const timers = [1, 2, 3].map((step) =>
-      window.setTimeout(() => setTraceStep(step + 1), step * 520)
+      window.setTimeout(() => setTraceStep(step + 1), step * 480)
     );
     return () => {
       for (const timer of timers) {
@@ -514,34 +539,52 @@ export function RoutingDemo() {
     return conversationId.current;
   }, []);
 
-  const analyze = useCallback(async () => {
-    if (!text.trim()) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    setResult(null);
-    setRecommendation(null);
-    setTraceStep(0);
-    try {
-      const data = await postJson<RecommendationData>("/api/disiai/recommend", {
-        bandwidth,
-        conversation_id: getConversationId(),
-        input_modality: inputModality,
-        text,
-      });
-      setRecommendation(data);
-      setTraceStep(4);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Analisis gagal");
-    } finally {
-      setBusy(false);
-    }
-  }, [bandwidth, getConversationId, inputModality, text]);
+  const analyze = useCallback(
+    async (override?: { modality?: ModalityId; text?: string }) => {
+      const payloadText = (override?.text ?? draft).trim();
+      if (!payloadText || busy) {
+        return;
+      }
+      const payloadModality = override?.modality ?? inputModality;
+      setMessages((current) => [
+        ...current,
+        {
+          id: crypto.randomUUID(),
+          modality: payloadModality,
+          role: "user",
+          text: payloadText,
+          time: clockNow(),
+        },
+      ]);
+      setBusy(true);
+      setError(null);
+      setResult(null);
+      setRecommendation(null);
+      setTraceStep(0);
+      try {
+        const data = await postJson<RecommendationData>(
+          "/api/disiai/recommend",
+          {
+            bandwidth,
+            conversation_id: getConversationId(),
+            input_modality: payloadModality,
+            text: payloadText,
+          }
+        );
+        setRecommendation(data);
+        setTraceStep(4);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Analisis gagal");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [bandwidth, busy, draft, getConversationId, inputModality]
+  );
 
   const decide = useCallback(
     async (decision: "accept" | "reject") => {
-      if (!recommendation) {
+      if (!recommendation || busy) {
         return;
       }
       setBusy(true);
@@ -553,26 +596,53 @@ export function RoutingDemo() {
           message_id: recommendation.message_id,
         });
         setResult(data);
+        setMessages((current) => [
+          ...current,
+          {
+            id: crypto.randomUUID(),
+            modality: modeKey(data.active_modality),
+            role: "assistant",
+            text: data.answer,
+            time: clockNow(),
+          },
+        ]);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Konfirmasi gagal");
       } finally {
         setBusy(false);
       }
     },
-    [getConversationId, recommendation]
+    [busy, getConversationId, recommendation]
   );
 
-  const reset = useCallback(() => {
-    setText("");
+  const resetChat = useCallback(() => {
+    setDraft("");
+    setMessages([]);
     setRecommendation(null);
     setResult(null);
     setError(null);
     setTraceStep(0);
+    setVoiceListening(false);
     conversationId.current = null;
   }, []);
 
+  const startChat = useCallback(
+    (modality: ModalityId, prompt = "") => {
+      resetChat();
+      setInputModality(modality);
+      setPage("chat");
+      setMobileNav(false);
+      setWizardOpen(false);
+      if (prompt.trim()) {
+        setDraft(prompt);
+        analyze({ modality, text: prompt });
+      }
+    },
+    [analyze, resetChat]
+  );
+
   const applyExample = useCallback((example: string) => {
-    setText(example);
+    setDraft(example);
     setRecommendation(null);
     setResult(null);
     setError(null);
@@ -583,18 +653,10 @@ export function RoutingDemo() {
     setInputModality(modality);
     setRecommendation(null);
     setResult(null);
+    setError(null);
     setTraceStep(0);
+    setVoiceListening(false);
   }, []);
-
-  const handleModalityClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      const { modality } = event.currentTarget.dataset;
-      if (modality) {
-        changeModality(modality as ModalityId);
-      }
-    },
-    [changeModality]
-  );
 
   const handleExampleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -606,14 +668,14 @@ export function RoutingDemo() {
     [applyExample]
   );
 
-  const handleTextChange = useCallback(
+  const handleDraftChange = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => {
-      setText(event.target.value);
+      setDraft(event.target.value);
     },
     []
   );
 
-  const handleKeyDown = useCallback(
+  const handleDraftKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
@@ -623,19 +685,50 @@ export function RoutingDemo() {
     [analyze]
   );
 
-  const accept = useCallback(() => decide("accept"), [decide]);
-  const reject = useCallback(() => decide("reject"), [decide]);
+  const openWizard = useCallback(() => {
+    setWizardStep(1);
+    setRecommendation(null);
+    setResult(null);
+    setError(null);
+    setWizardOpen(true);
+  }, []);
 
-  const stage = result ? 5 : recommendation ? 4 : busy ? traceStep : 0;
-  const toVisual = recommendation
-    ? visualFor(recommendation.to_modality)
+  const wizardText = useMemo(
+    () => `${purpose}. Saya ${situation.toLowerCase()}.`,
+    [purpose, situation]
+  );
+
+  const runWizard = useCallback(() => {
+    setWizardStep(2);
+    analyze({ modality: "text", text: wizardText });
+  }, [analyze, wizardText]);
+
+  const finishWizard = useCallback(() => {
+    const modality = modeKey(recommendation?.recommended_modality ?? "text");
+    setInputModality(modality);
+    setDraft(wizardText);
+    setWizardOpen(false);
+    setPage("chat");
+    setMobileNav(false);
+  }, [recommendation, wizardText]);
+
+  const recommendationMeta = recommendation
+    ? MODALITY_META[modeKey(recommendation.recommended_modality)]
     : null;
-  const fromVisual = recommendation
-    ? visualFor(recommendation.from_modality)
-    : null;
+  const RecommendationIcon = recommendationMeta?.icon;
   const reason = recommendation
     ? (recommendation.reason.split("Skor:")[0] ?? recommendation.reason).trim()
     : "";
+  const confidence = recommendation
+    ? Math.round(recommendation.confidence * 100)
+    : 0;
+  const scoreEntries = Object.entries(recommendation?.scores ?? {}).sort(
+    (a, b) => b[1] - a[1]
+  );
+  const maxScore = Math.max(
+    ...Object.values(recommendation?.scores ?? { text: 0.01 }),
+    0.01
+  );
   const intentMeta = recommendation
     ? (INTENT_META[recommendation.detected_context.intent] ?? {
         icon: Sparkles,
@@ -644,988 +737,1134 @@ export function RoutingDemo() {
     : null;
   const situationMeta = recommendation
     ? (SITUATION_META[recommendation.detected_context.situation] ?? {
-        icon: Eye,
+        icon: Sparkles,
         label: recommendation.detected_context.situation,
       })
     : null;
   const IntentIcon = intentMeta?.icon;
   const SituationIcon = situationMeta?.icon;
-  const bandwidthMeta = BANDWIDTH_META[bandwidth] ?? BANDWIDTH_META.unknown;
-  const urgency = recommendation
-    ? (URGENCY_META[recommendation.detected_context.urgency] ?? {
-        color: "#94a3b8",
-        label: recommendation.detected_context.urgency.toUpperCase(),
-      })
-    : null;
-  const highlightId = result
-    ? result.decision === "accept"
-      ? result.active_modality
-      : (recommendation?.from_modality ?? inputModality)
-    : (recommendation?.to_modality ?? inputModality);
-  const accepted = result?.decision === "accept";
-  const resultVisual = result ? visualFor(result.active_modality) : null;
-  const maxScore = Math.max(
-    ...Object.values(recommendation?.scores ?? { text: 0.01 }),
-    0.01
-  );
+  const pendingDecision = Boolean(recommendation && !result);
+  const activeMeta =
+    MODALITY_META[
+      modeKey(
+        result?.active_modality ?? recommendation?.to_modality ?? inputModality
+      )
+    ];
+  const filteredHistory = HISTORY_ITEMS.filter((item) => {
+    const matchesMode =
+      historyFilter === "Semua" || item.mode === historyFilter;
+    const query = historyQuery.trim().toLowerCase();
+    const matchesQuery =
+      !query ||
+      item.title.toLowerCase().includes(query) ||
+      item.preview.toLowerCase().includes(query);
+    return matchesMode && matchesQuery;
+  });
+
+  const statusLabel = healthError
+    ? "Backend offline"
+    : health
+      ? (health.llm_model ?? health.llm_provider ?? "Engine siap")
+      : "Menghubungkan";
 
   return (
-    <div className="disiai-lab relative min-h-dvh overflow-hidden bg-[#05070f] text-slate-200 selection:bg-cyan-300/25">
-      <div
-        aria-hidden="true"
-        className="disiai-grid pointer-events-none absolute inset-0"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-48 left-1/2 size-[40rem] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[-12rem] top-1/3 size-[32rem] rounded-full bg-violet-600/10 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-14rem] left-[-8rem] size-[30rem] rounded-full bg-emerald-500/10 blur-[130px]"
-      />
+    <div
+      className={cn("disiai-app", !smoothMotion && "disiai-no-motion")}
+      data-testid="disiai-app"
+    >
+      {mobileNav ? (
+        <button
+          aria-label="Tutup menu"
+          className="disiai-nav-scrim"
+          onClick={() => setMobileNav(false)}
+          type="button"
+        />
+      ) : null}
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 lg:py-9">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-white/10 border-b pb-5">
-          <div className="flex items-center gap-3">
-            <div className="relative grid size-10 place-items-center rounded-xl border border-cyan-300/30 bg-cyan-400/10 shadow-[0_0_24px_rgba(34,211,238,0.12)]">
-              <Activity className="size-5 text-cyan-300" />
-              <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-            </div>
-            <div>
-              <p className="font-mono text-[10px] tracking-[0.3em] text-cyan-300/80 uppercase">
-                DISIAI / LAB 04
-              </p>
-              <p className="text-sm font-semibold tracking-tight text-white">
-                Adaptive Modality Router
-              </p>
-            </div>
+      <aside className={cn("disiai-sidebar", mobileNav && "open")}>
+        <div className="disiai-sidebar-top">
+          <div className="disiai-logo">
+            <span className="disiai-logo-mark">
+              <Sparkles size={17} />
+            </span>
+            <span className="disiai-brand">
+              DISIAI
+              <small>Adaptive Interface</small>
+            </span>
+            <span className="disiai-beta">BETA</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wider uppercase">
-            <EngineStatus health={health} offline={healthError} />
-            <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-400">
-              BW&nbsp;
-              <span style={{ color: bandwidthMeta.color }}>
-                {bandwidthMeta.label}
-              </span>
+          <button
+            aria-label="Tutup menu"
+            className="disiai-icon-btn disiai-close-nav"
+            onClick={() => setMobileNav(false)}
+            type="button"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <button
+          className="disiai-new-chat"
+          onClick={() => {
+            resetChat();
+            setPage("home");
+            setMobileNav(false);
+          }}
+          type="button"
+        >
+          <span className="disiai-plus-box">
+            <Plus size={17} />
+          </span>
+          <span>
+            <strong>Percakapan baru</strong>
+            <small>Mulai dari awal</small>
+          </span>
+        </button>
+
+        <nav className="disiai-nav">
+          <button
+            className={page === "home" ? "active" : ""}
+            onClick={() => {
+              setPage("home");
+              setMobileNav(false);
+            }}
+            type="button"
+          >
+            <Home size={19} />
+            Beranda
+          </button>
+          <button
+            className={page === "history" ? "active" : ""}
+            onClick={() => {
+              setPage("history");
+              setMobileNav(false);
+            }}
+            type="button"
+          >
+            <History size={19} />
+            Riwayat
+          </button>
+          <button
+            className={page === "settings" ? "active" : ""}
+            onClick={() => {
+              setPage("settings");
+              setMobileNav(false);
+            }}
+            type="button"
+          >
+            <Settings size={19} />
+            Pengaturan
+          </button>
+        </nav>
+
+        <div className="disiai-sidebar-bottom">
+          <span className="disiai-profile-avatar">JS</span>
+          <span className="disiai-profile-copy">
+            <strong>Joce</strong>
+            <small>Prototype workspace</small>
+          </span>
+          <MoreHorizontal size={17} />
+        </div>
+      </aside>
+
+      <main className="disiai-main">
+        <header className="disiai-topbar">
+          <div className="disiai-topbar-left">
+            <button
+              aria-label="Buka menu"
+              className="disiai-icon-btn disiai-menu-btn"
+              onClick={() => setMobileNav(true)}
+              type="button"
+            >
+              <Menu size={20} />
+            </button>
+            <span className="disiai-mobile-logo">
+              <Sparkles size={16} /> DISIAI
             </span>
-            <span className="rounded-full border border-emerald-300/20 bg-emerald-400/5 px-3 py-1.5 text-emerald-300/80">
-              EXEC: MANUAL
+          </div>
+          <div className="disiai-topbar-actions">
+            <span className="disiai-status-chip">
+              <span
+                className={cn(
+                  "disiai-status-dot",
+                  healthError && "disiai-status-dot.offline"
+                )}
+              />
+              {statusLabel}
             </span>
+            <button
+              aria-label="Notifikasi"
+              className="disiai-icon-btn"
+              type="button"
+            >
+              <Bell size={18} />
+            </button>
+            <button
+              aria-label="Buka pengaturan"
+              className="disiai-icon-btn"
+              onClick={() => setPage("settings")}
+              type="button"
+            >
+              <Settings size={18} />
+            </button>
           </div>
         </header>
 
-        <section className="grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:py-11">
-          <div>
-            <motion.p
-              animate={{ opacity: 1, y: 0 }}
-              className="font-mono text-[10px] tracking-[0.34em] text-violet-300/80 uppercase"
-              initial={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.5 }}
-            >
-              Human-in-the-loop routing engine
-            </motion.p>
-            <motion.h1
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-3 max-w-3xl text-balance text-4xl leading-[1.06] font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl"
-              initial={{ opacity: 0, y: 14 }}
-              transition={{ delay: 0.08, duration: 0.55 }}
-            >
-              Satu percakapan,{" "}
-              <span className="bg-gradient-to-r from-cyan-300 via-violet-300 to-emerald-300 bg-clip-text text-transparent">
-                tiga jalur ekspresi.
-              </span>
-            </motion.h1>
-            <motion.p
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base"
-              initial={{ opacity: 0, y: 14 }}
-              transition={{ delay: 0.16, duration: 0.55 }}
-            >
-              Engine membaca urgensi, situasi, bandwidth, dan preferensi lalu
-              menyalakan jalur Text, Voice, atau Avatar. Perpindahan hanya
-              terjadi setelah kamu menekan tombol persetujuan.
-            </motion.p>
-          </div>
-          <div className="flex gap-5 font-mono text-[10px] tracking-widest text-slate-500 uppercase sm:gap-8">
-            <div>
-              <p className="text-2xl font-semibold text-white sm:text-3xl">
-                03
-              </p>
-              <p className="mt-1">Modality</p>
-            </div>
-            <div>
-              <p className="text-2xl font-semibold text-white sm:text-3xl">
-                01
-              </p>
-              <p className="mt-1">Engine</p>
-            </div>
-            <div>
-              <p className="text-2xl font-semibold text-emerald-300 sm:text-3xl">
-                ON
-              </p>
-              <p className="mt-1">HITL</p>
-            </div>
-          </div>
-        </section>
+        {page === "home" ? (
+          <div className="disiai-page">
+            <section className="disiai-welcome">
+              <div>
+                <span className="disiai-kicker">
+                  <WandSparkles size={15} /> Ruang berpikirmu
+                </span>
+                <h1>Selamat sore, Joce.</h1>
+                <p>Apa yang ingin kamu selesaikan hari ini?</p>
+              </div>
+              <div className="disiai-date-card">
+                <Clock3 size={18} />
+                <span>
+                  <small>Hari ini</small>
+                  {today}
+                </span>
+              </div>
+            </section>
 
-        <AnimatePresence>
-          {error ? (
-            <motion.div
-              animate={{ height: "auto", opacity: 1 }}
-              className="mb-5 flex items-start gap-2.5 overflow-hidden rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
-              exit={{ height: 0, opacity: 0 }}
-              initial={{ height: 0, opacity: 0 }}
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
-              <span>{error}</span>
-              <button
-                aria-label="Tutup pesan error"
-                className="ml-auto rounded p-0.5 hover:bg-white/10"
-                onClick={reset}
-                type="button"
-              >
-                <X className="size-4" />
-              </button>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-
-        <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-          <section className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-xl">
-            <PanelHeading
-              index="01"
-              note="input console"
-              title="Sinyal masuk"
-            />
-
-            <p className="mt-5 font-mono text-[9px] tracking-[0.24em] text-slate-500 uppercase">
-              Modalitas awal
-            </p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {MODALITIES.map((modality) => {
-                const visual = MODALITY_VISUAL[modality];
-                const Icon = visual.icon;
-                const selected = inputModality === modality;
-                return (
-                  <motion.button
-                    aria-pressed={selected}
-                    className={cn(
-                      "flex flex-col items-center gap-2 rounded-xl border px-2 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
-                      selected
-                        ? "bg-white/[0.05]"
-                        : "bg-transparent hover:bg-white/[0.03]"
-                    )}
-                    data-modality={modality}
-                    key={modality}
-                    onClick={handleModalityClick}
-                    style={{
-                      borderColor: selected
-                        ? `${visual.hex}80`
-                        : "rgba(255,255,255,0.09)",
-                      outlineColor: visual.hex,
-                    }}
-                    type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    <Icon
-                      className="size-4"
-                      style={{ color: selected ? visual.hex : "#64748b" }}
-                    />
-                    <span
-                      className="font-mono text-[9px] tracking-widest"
-                      style={{ color: selected ? visual.hex : "#94a3b8" }}
-                    >
-                      {visual.label}
-                    </span>
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            <p className="mt-5 font-mono text-[9px] tracking-[0.24em] text-slate-500 uppercase">
-              Pesan / konteks implisit
-            </p>
-            <div className="group relative mt-2">
+            <section className="disiai-composer">
+              <div className="disiai-composer-head">
+                <span className="disiai-orb">
+                  <Sparkles size={19} />
+                </span>
+                <span>
+                  <strong>Mulai bersama DISIAI</strong>
+                  <span>
+                    Tulis apa pun, atau biarkan engine memilih modalitasnya.
+                  </span>
+                </span>
+              </div>
               <textarea
-                className="min-h-32 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3.5 py-3 text-sm leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/40 focus:shadow-[0_0_0_3px_rgba(34,211,238,0.08)]"
-                onChange={handleTextChange}
-                onKeyDown={handleKeyDown}
-                placeholder="Contoh: Sibuk menyetir, segera jawab singkat..."
-                value={text}
+                onChange={handleDraftChange}
+                onKeyDown={handleDraftKeyDown}
+                placeholder="Ceritakan apa yang sedang kamu pikirkan..."
+                value={draft}
               />
-              <span className="pointer-events-none absolute bottom-2.5 right-3 font-mono text-[9px] text-slate-600 group-focus-within:text-cyan-300/60">
-                ⌘↵
-              </span>
-            </div>
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[9px] tracking-wider text-slate-600 uppercase">
-              <span>{text.length} char</span>
-              {text || recommendation || result ? (
+              <div className="disiai-composer-footer">
+                <div className="disiai-quick-tools">
+                  <button onClick={openWizard} type="button">
+                    <Sparkles size={17} /> Bantu pilih mode
+                  </button>
+                  <button
+                    onClick={() => applyExample(EXAMPLES[0].text)}
+                    type="button"
+                  >
+                    <Paperclip size={17} /> Contoh cepat
+                  </button>
+                </div>
                 <button
-                  className="inline-flex items-center gap-1 rounded px-1 py-0.5 transition hover:text-slate-300 focus-visible:outline-1 focus-visible:outline-cyan-300"
-                  onClick={reset}
+                  aria-label="Analisis teks"
+                  className="disiai-send-btn"
+                  disabled={!draft.trim()}
+                  onClick={() => startChat("text", draft)}
                   type="button"
                 >
-                  <RotateCcw className="size-3" />
-                  Reset
+                  <ArrowRight size={20} />
                 </button>
-              ) : null}
+              </div>
+            </section>
+
+            <div className="disiai-example-row">
+              {EXAMPLES.map((example) => (
+                <button
+                  data-example={example.text}
+                  key={example.label}
+                  onClick={handleExampleClick}
+                  type="button"
+                >
+                  {example.label}
+                </button>
+              ))}
             </div>
 
-            <p className="mt-4 font-mono text-[9px] tracking-[0.24em] text-slate-500 uppercase">
-              Skenario cepat
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {EXAMPLES.map((example) => {
-                const Icon = example.icon;
+            <div className="disiai-section-row">
+              <div>
+                <h2>Pilih cara berinteraksi</h2>
+                <p>Kamu bisa berganti mode kapan saja.</p>
+              </div>
+              <button
+                className="disiai-text-btn"
+                onClick={openWizard}
+                type="button"
+              >
+                Dapatkan rekomendasi <ChevronRight size={16} />
+              </button>
+            </div>
+
+            <section className="disiai-mode-grid">
+              {MODALITIES.map((modality) => {
+                const meta = MODALITY_META[modality];
+                const Icon = meta.icon;
                 return (
                   <button
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.02] px-2.5 py-1.5 font-mono text-[10px] tracking-wide text-slate-400 transition hover:border-cyan-300/30 hover:text-cyan-200 focus-visible:outline-1 focus-visible:outline-cyan-300"
-                    data-example={example.text}
-                    key={example.label}
-                    onClick={handleExampleClick}
+                    className="disiai-mode-card"
+                    key={modality}
+                    onClick={() => startChat(modality, draft)}
                     type="button"
                   >
-                    <Icon className="size-3" />
-                    {example.label}
+                    <span className={cn("disiai-mode-icon", meta.tone)}>
+                      <Icon size={23} strokeWidth={1.8} />
+                    </span>
+                    <span className="disiai-mode-number">
+                      0{MODALITIES.indexOf(modality) + 1}
+                    </span>
+                    <strong>{meta.label}</strong>
+                    <small>{meta.eyebrow}</small>
+                    <p>{meta.detail}</p>
+                    <span className="disiai-mode-cta">
+                      Mulai {meta.label.toLowerCase()} <ArrowRight size={16} />
+                    </span>
                   </button>
                 );
               })}
-            </div>
+            </section>
 
-            <motion.button
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/40 bg-gradient-to-r from-cyan-400/15 to-violet-400/15 px-4 py-3.5 font-mono text-xs font-semibold tracking-[0.18em] text-cyan-100 uppercase shadow-[0_0_30px_rgba(34,211,238,0.08)] transition hover:border-cyan-300/70 hover:from-cyan-400/25 hover:to-violet-400/25 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
-              disabled={busy || !text.trim()}
-              onClick={analyze}
-              type="button"
-              whileHover={busy || !text.trim() ? undefined : { scale: 1.015 }}
-              whileTap={busy || !text.trim() ? undefined : { scale: 0.985 }}
-            >
-              {busy && !recommendation ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Menganalisis
-                </>
-              ) : (
-                <>
-                  <Zap className="size-4" />
-                  Jalankan engine
-                  <ArrowRight className="size-4" />
-                </>
-              )}
-            </motion.button>
-
-            <div className="mt-5 border-t border-white/10 pt-4">
-              <p className="font-mono text-[9px] tracking-[0.24em] text-slate-500 uppercase">
-                Pipeline
-              </p>
-              <ol className="mt-3 grid grid-cols-4 gap-1.5">
-                {PIPELINE.map((step) => {
-                  const Icon = step.icon;
-                  const done = stage > step.id;
-                  const active = stage === step.id;
-                  return (
-                    <li
-                      className={cn(
-                        "rounded-lg border px-1.5 py-2 text-center transition-all duration-300",
-                        done && "border-emerald-300/25 bg-emerald-400/[0.06]",
-                        active &&
-                          "border-cyan-300/50 bg-cyan-400/10 shadow-[0_0_16px_rgba(34,211,238,0.12)]",
-                        !done && !active && "border-white/[0.07] bg-transparent"
-                      )}
-                      key={step.id}
-                    >
-                      <Icon
-                        className={cn(
-                          "mx-auto size-3.5",
-                          done && "text-emerald-300",
-                          active && "text-cyan-300",
-                          !done && !active && "text-slate-600"
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "mt-1.5 block font-mono text-[8px] tracking-wider",
-                          done && "text-emerald-300/80",
-                          active && "text-cyan-200",
-                          !done && !active && "text-slate-600"
-                        )}
-                      >
-                        {step.label}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </section>
-
-          <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#070b15]/80 p-4 backdrop-blur-xl sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[10px] tracking-widest text-cyan-300/70">
-                  02
-                </span>
-                <h2 className="font-mono text-xs font-semibold tracking-[0.18em] text-white uppercase">
-                  Routing map
-                </h2>
+            <div className="disiai-section-row disiai-recent-heading">
+              <div>
+                <h2>Lanjutkan percakapan</h2>
+                <p>Kembali ke hal yang belum selesai.</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[9px] tracking-widest text-slate-400 uppercase">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-                Live telemetry
-              </span>
-            </div>
-
-            <div className="relative mt-3 h-[420px] overflow-hidden rounded-xl border border-white/[0.06] bg-[#04060d]/70 sm:h-[470px]">
-              <div
-                aria-hidden="true"
-                className="disiai-map-grid pointer-events-none absolute inset-0"
-              />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-cyan-400/[0.05] to-transparent" />
-
-              <svg
-                aria-hidden="true"
-                className="absolute inset-0 size-full"
-                preserveAspectRatio="none"
+              <button
+                className="disiai-text-btn"
+                onClick={() => setPage("history")}
+                type="button"
               >
-                {MODALITIES.map((id) => {
-                  const visual = MODALITY_VISUAL[id];
-                  const lit = highlightId === id;
-                  return (
-                    <g key={id}>
-                      <line
-                        stroke="rgba(148,163,184,0.16)"
-                        strokeDasharray="3 7"
-                        strokeWidth="1"
-                        x1="50%"
-                        x2={visual.end.x}
-                        y1="44%"
-                        y2={visual.end.y}
-                      />
-                      {lit ? (
-                        <>
-                          <motion.line
-                            animate={{ opacity: 0.95, pathLength: 1 }}
-                            initial={{ opacity: 0, pathLength: 0 }}
-                            key={`draw-${id}-${highlightId}`}
-                            stroke={visual.hex}
-                            strokeLinecap="round"
-                            strokeWidth="2.5"
-                            style={{
-                              filter: `drop-shadow(0 0 6px ${visual.hex})`,
-                            }}
-                            transition={{ duration: 0.75, ease: "easeOut" }}
-                            x1="50%"
-                            x2={visual.end.x}
-                            y1="44%"
-                            y2={visual.end.y}
-                          />
-                          <motion.line
-                            animate={{ strokeDashoffset: [0, -32] }}
-                            key={`flow-${id}-${highlightId}`}
-                            stroke="#ffffff"
-                            strokeDasharray="2 30"
-                            strokeLinecap="round"
-                            strokeWidth="2"
-                            transition={{
-                              duration: 1.4,
-                              ease: "linear",
-                              repeat: Number.POSITIVE_INFINITY,
-                            }}
-                            x1="50%"
-                            x2={visual.end.x}
-                            y1="44%"
-                            y2={visual.end.y}
-                          />
-                        </>
-                      ) : null}
-                    </g>
-                  );
-                })}
-              </svg>
+                Lihat semua <ChevronRight size={16} />
+              </button>
+            </div>
 
-              <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 font-mono text-[9px] leading-relaxed tracking-wider text-slate-600 uppercase">
-                <span>NODE 01 — 03</span>
-                <span>MODE: AUTO-DETECT</span>
+            <section className="disiai-recent-list">
+              {HISTORY_ITEMS.slice(0, 3).map((item) => {
+                const Icon = MODALITY_META[item.mode].icon;
+                return (
+                  <button
+                    className="disiai-recent-row"
+                    key={item.id}
+                    onClick={() => startChat(item.mode, item.preview)}
+                    type="button"
+                  >
+                    <span className="disiai-recent-icon">
+                      <Icon size={18} />
+                    </span>
+                    <span className="disiai-recent-copy">
+                      <strong>{item.title}</strong>
+                      <small>{item.preview}</small>
+                    </span>
+                    <ModePill mode={item.mode} />
+                    <span className="disiai-recent-time">{item.time}</span>
+                    <ChevronRight size={18} />
+                  </button>
+                );
+              })}
+            </section>
+          </div>
+        ) : null}
+
+        {page === "chat" ? (
+          <div className="disiai-chat-page">
+            <header className="disiai-chat-header">
+              <button
+                aria-label="Kembali ke beranda"
+                className="disiai-icon-btn"
+                onClick={() => setPage("home")}
+                type="button"
+              >
+                <ArrowLeft size={19} />
+              </button>
+              <span className="disiai-chat-title">
+                <strong>Percakapan baru</strong>
+                <span className={busy ? "busy" : ""}>
+                  {busy ? "Engine sedang bekerja" : "Engine siap"}
+                </span>
+              </span>
+              <ModePill mode={inputModality} />
+              <button
+                aria-label="Reset percakapan"
+                className="disiai-icon-btn"
+                onClick={resetChat}
+                type="button"
+              >
+                <RotateCcw size={17} />
+              </button>
+            </header>
+
+            <div className="disiai-conversation">
+              <div className="disiai-day-divider">
+                <span>Hari ini</span>
               </div>
 
-              <div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2">
-                <div className="relative grid size-28 place-items-center">
-                  <motion.span
-                    animate={{ rotate: 360 }}
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-full border border-dashed border-cyan-300/20"
-                    transition={{
-                      duration: busy ? 4 : 18,
-                      ease: "linear",
-                      repeat: Number.POSITIVE_INFINITY,
-                    }}
-                  />
-                  <motion.span
-                    animate={{ opacity: [0.6, 0.1, 0.6], scale: [1, 1.12, 1] }}
-                    aria-hidden="true"
-                    className="absolute inset-3 rounded-full border border-cyan-300/25"
-                    transition={{
-                      duration: busy ? 1.1 : 2.8,
-                      ease: "easeInOut",
-                      repeat: Number.POSITIVE_INFINITY,
-                    }}
-                  />
-                  <div className="relative grid size-20 place-items-center rounded-full border border-cyan-300/40 bg-[#080f1c] text-center shadow-[0_0_40px_rgba(34,211,238,0.18)]">
-                    <div>
-                      <Cpu
-                        className={cn(
-                          "mx-auto size-5",
-                          busy ? "text-cyan-200" : "text-cyan-300"
-                        )}
-                      />
-                      <span className="mt-1 block font-mono text-[8px] tracking-[0.18em] text-slate-400">
-                        ENGINE
+              {inputModality === "voice" && !result ? (
+                <section className="disiai-voice-stage">
+                  <button
+                    className="disiai-voice-button"
+                    onClick={() => setVoiceListening((value) => !value)}
+                    type="button"
+                  >
+                    {voiceListening ? <Pause size={24} /> : <Mic size={24} />}
+                    <small>
+                      {voiceListening ? "Hentikan" : "Tekan bicara"}
+                    </small>
+                    {voiceListening ? (
+                      <span className="disiai-voice-ring" />
+                    ) : null}
+                  </button>
+                  <h2>
+                    {voiceListening ? "Mendengarkan..." : "Siap berbicara?"}
+                  </h2>
+                  <p>
+                    Ketik transkrip percakapan di bawah. Engine akan
+                    mempertimbangkan situasi hands-free.
+                  </p>
+                </section>
+              ) : null}
+
+              {messages.length === 0 && inputModality !== "voice" ? (
+                <div className="disiai-empty-chat">
+                  <span className="disiai-orb">
+                    <Sparkles size={20} />
+                  </span>
+                  <h2>Mulai percakapan</h2>
+                  <p>
+                    Tulis pesan pertama atau pilih contoh untuk melihat engine
+                    bekerja.
+                  </p>
+                  <button
+                    onClick={() => applyExample(EXAMPLES[0].text)}
+                    type="button"
+                  >
+                    Pakai contoh: menyetir
+                  </button>
+                </div>
+              ) : null}
+
+              {messages.map((message) => {
+                const Icon = message.modality
+                  ? MODALITY_META[message.modality].icon
+                  : Sparkles;
+                return (
+                  <div
+                    className={cn(
+                      "disiai-msg-row",
+                      message.role === "user" && "user"
+                    )}
+                    key={message.id}
+                  >
+                    {message.role === "assistant" ? (
+                      <span className="disiai-msg-avatar">
+                        <Icon size={15} />
                       </span>
+                    ) : null}
+                    <div className="disiai-msg">
+                      <p>{message.text}</p>
+                      <small>
+                        {message.modality
+                          ? `${MODALITY_META[message.modality].label} Â· `
+                          : ""}
+                        {message.time}
+                      </small>
                     </div>
                   </div>
-                </div>
-              </div>
-
-              {MODALITIES.map((id) => {
-                const visual = MODALITY_VISUAL[id];
-                const Icon = visual.icon;
-                const selected = inputModality === id;
-                const recommended = recommendation?.to_modality === id;
-                const lit = highlightId === id;
-                const score = recommendation?.scores?.[id];
-                return (
-                  <motion.button
-                    aria-label={`Pilih modalitas ${visual.label} sebagai input`}
-                    aria-pressed={selected}
-                    className={cn(
-                      "absolute z-10 flex w-[112px] flex-col items-center gap-1.5 rounded-xl border px-2.5 py-3 text-center backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-[126px]",
-                      lit ? "bg-black/60" : "bg-black/30 hover:bg-black/50"
-                    )}
-                    data-modality={id}
-                    key={id}
-                    onClick={handleModalityClick}
-                    style={{
-                      borderColor: lit
-                        ? `${visual.hex}aa`
-                        : "rgba(255,255,255,0.12)",
-                      boxShadow: lit ? `0 0 24px ${visual.hex}33` : "none",
-                      outlineColor: visual.hex,
-                      ...(id === "text"
-                        ? { left: "3%", top: "8%" }
-                        : id === "voice"
-                          ? { right: "3%", top: "8%" }
-                          : {
-                              bottom: "9%",
-                              left: "50%",
-                              transform: "translateX(-50%)",
-                            }),
-                    }}
-                    type="button"
-                    whileHover={{ scale: 1.04, y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    {recommended ? (
-                      <motion.span
-                        animate={{ opacity: [0.8, 0.2, 0.8], scale: 1 }}
-                        aria-hidden="true"
-                        className="absolute -inset-1 rounded-2xl border"
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        style={{ borderColor: `${visual.hex}80` }}
-                        transition={{
-                          duration: 2,
-                          ease: "easeInOut",
-                          repeat: Number.POSITIVE_INFINITY,
-                        }}
-                      />
-                    ) : null}
-                    <span
-                      className="grid size-9 place-items-center rounded-lg border"
-                      style={{
-                        background: `${visual.hex}18`,
-                        borderColor: `${visual.hex}55`,
-                      }}
-                    >
-                      <Icon className="size-4" style={{ color: visual.hex }} />
-                    </span>
-                    <span
-                      className="font-mono text-[10px] font-semibold tracking-[0.16em]"
-                      style={{ color: visual.hex }}
-                    >
-                      {visual.label}
-                    </span>
-                    <span className="text-[10px] leading-tight text-slate-500">
-                      {visual.tagline}
-                    </span>
-                    {score === undefined ? null : (
-                      <span className="mt-0.5 font-mono text-[9px] text-slate-400 tabular-nums">
-                        SCORE {score.toFixed(2)}
-                      </span>
-                    )}
-                    {selected ? (
-                      <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-white/70" />
-                    ) : null}
-                  </motion.button>
                 );
               })}
 
-              <div className="absolute bottom-3 left-3 flex items-center gap-1.5 font-mono text-[9px] tracking-wider text-slate-600 uppercase">
-                <Radio className="size-3" />
-                {busy ? "scanning context..." : "standby"}
-              </div>
-            </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Telemetry
-                color={urgency?.color ?? "#64748b"}
-                icon={Zap}
-                label="Urgensi"
-                level={
-                  recommendation
-                    ? (({ high: 4, low: 1, medium: 2 } as const)[
-                        recommendation.detected_context.urgency as
-                          | "low"
-                          | "medium"
-                          | "high"
-                      ] ?? 1)
-                    : 1
-                }
-                value={urgency?.label ?? "—"}
-              />
-              <Telemetry
-                color={bandwidthMeta.color}
-                icon={Wifi}
-                label="Bandwidth"
-                level={
-                  ({ high: 4, low: 1, medium: 2, unknown: 1 } as const)[
-                    bandwidth as "low" | "medium" | "high" | "unknown"
-                  ] ?? 1
-                }
-                value={bandwidthMeta.label}
-              />
-              <Telemetry
-                color="#a78bfa"
-                icon={Gauge}
-                label="Confidence"
-                level={
-                  recommendation
-                    ? Math.max(1, Math.round(recommendation.confidence * 4))
-                    : 1
-                }
-                value={
-                  recommendation
-                    ? `${Math.round(recommendation.confidence * 100)}%`
-                    : "—"
-                }
-              />
-              <Telemetry
-                color="#34d399"
-                icon={Timer}
-                label="Latency"
-                level={
-                  result
-                    ? Math.min(
-                        4,
-                        Math.max(
-                          1,
-                          Math.round(result.switching_latency_ms / 4000)
+              {busy && !recommendation ? (
+                <div className="disiai-thinking">
+                  <Loader2 className="disiai-spin" size={18} />
+                  <div>
+                    <strong>Engine membaca konteks</strong>
+                    <div className="disiai-pipeline-mini">
+                      {["EXTRACT", "RULES", "SCORE", "HITL"].map(
+                        (label, index) => (
+                          <span
+                            className={cn(
+                              index + 1 <= traceStep && "active",
+                              index + 1 < traceStep && "done"
+                            )}
+                            key={label}
+                          >
+                            {label}
+                          </span>
                         )
-                      )
-                    : 1
-                }
-                value={result ? `${result.switching_latency_ms}ms` : "—"}
-              />
-            </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
 
-            <div className="mt-3 flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.07] bg-black/25 px-3.5 py-2.5">
-              <AnimatePresence mode="wait">
-                {result ? (
-                  <motion.div
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex w-full flex-wrap items-center gap-2 font-mono text-[10px] tracking-wider uppercase"
-                    exit={{ opacity: 0, y: -6 }}
-                    initial={{ opacity: 0, y: 6 }}
-                    key="result-strip"
-                  >
-                    <CheckCircle2
-                      className="size-4"
-                      style={{ color: accepted ? "#34d399" : "#fb7185" }}
-                    />
-                    <span className="text-slate-400">
-                      {accepted ? "Switch dieksekusi" : "Switch ditolak"}
+              {error ? (
+                <div className="disiai-error">
+                  <AlertCircle size={17} />
+                  <span>{error}</span>
+                </div>
+              ) : null}
+
+              {recommendation && recommendationMeta && RecommendationIcon ? (
+                <div className="disiai-recommendation">
+                  <div className="disiai-result-hero">
+                    <span
+                      className={cn(
+                        "disiai-mode-icon",
+                        recommendationMeta.tone
+                      )}
+                    >
+                      <RecommendationIcon size={26} />
                     </span>
-                    <ArrowRight className="size-3 text-slate-600" />
-                    <span style={{ color: resultVisual?.hex }}>
-                      {resultVisual?.label}
+                    <div>
+                      <ModePill mode={recommendation.recommended_modality} />
+                      <h3>
+                        {HEADLINE[modeKey(recommendation.recommended_modality)]}
+                      </h3>
+                      <p>{reason || recommendation.reason}</p>
+                    </div>
+                  </div>
+
+                  <div className="disiai-rec-meta">
+                    <span>
+                      <Gauge size={15} /> Keyakinan {confidence}%
                     </span>
-                    <span className="ml-auto text-slate-600">
-                      {accepted ? "approved" : "stay on source"}
-                    </span>
-                  </motion.div>
-                ) : recommendation ? (
-                  <motion.div
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex w-full flex-wrap items-center gap-2 font-mono text-[10px] tracking-wider uppercase"
-                    exit={{ opacity: 0, y: -6 }}
-                    initial={{ opacity: 0, y: 6 }}
-                    key="recommend-strip"
-                  >
-                    <Sparkles className="size-4 text-amber-300" />
-                    <span className="text-slate-400">
+                    <span
+                      className={cn(
+                        "disiai-switch-chip",
+                        recommendation.modality_switch_detected && "detected"
+                      )}
+                    >
                       {recommendation.modality_switch_detected
-                        ? "Switch terdeteksi"
-                        : "Tetap di modalitas"}
+                        ? `Switch ${recommendation.from_modality} â†’ ${recommendation.to_modality}`
+                        : "Tetap di modalitas saat ini"}
                     </span>
-                    <span style={{ color: fromVisual?.hex }}>
-                      {fromVisual?.label}
-                    </span>
-                    <ArrowRight className="size-3 text-slate-600" />
-                    <span style={{ color: toVisual?.hex }}>
-                      {toVisual?.label}
-                    </span>
-                    <span className="ml-auto text-amber-300/80">
-                      awaiting approval
-                    </span>
-                  </motion.div>
-                ) : (
-                  <motion.span
-                    animate={{ opacity: 1 }}
-                    className="font-mono text-[10px] tracking-wider text-slate-600 uppercase"
-                    exit={{ opacity: 0 }}
-                    initial={{ opacity: 0 }}
-                    key="idle-strip"
-                  >
-                    Kirim sinyal untuk mengaktifkan routing map
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </div>
-          </section>
-        </div>
-
-        <AnimatePresence mode="wait">
-          {result ? (
-            <motion.section
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-5 grid gap-5 rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 backdrop-blur-xl lg:grid-cols-[minmax(0,1fr)_320px]"
-              exit={{ opacity: 0, y: -10 }}
-              initial={{ opacity: 0, y: 18 }}
-              key="result"
-              transition={{ duration: 0.35 }}
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] tracking-widest text-emerald-300/80">
-                      03
-                    </span>
-                    <h2 className="font-mono text-xs font-semibold tracking-[0.18em] text-white uppercase">
-                      Respons aktif
-                    </h2>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[9px] tracking-wider uppercase">
-                    <span
-                      className="rounded-full border px-2.5 py-1"
-                      style={{
-                        borderColor: `${resultVisual?.hex}55`,
-                        color: resultVisual?.hex,
-                      }}
-                    >
-                      {resultVisual?.label}
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-slate-400">
-                      {result.switching_latency_ms.toLocaleString("id-ID")} ms
-                    </span>
-                    <span
-                      className="rounded-full border px-2.5 py-1"
-                      style={{
-                        borderColor: accepted ? "#34d39955" : "#fb718555",
-                        color: accepted ? "#6ee7b7" : "#fda4af",
-                      }}
-                    >
-                      {accepted ? "DITERIMA" : "DITOLAK"}
+                    <span>
+                      <ShieldCheck size={15} /> Butuh persetujuan
                     </span>
                   </div>
-                </div>
 
-                <div className="relative mt-4 rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-3 h-8 w-0.5 rounded-r"
-                    style={{ background: resultVisual?.hex }}
-                  />
-                  <p className="max-h-72 overflow-y-auto whitespace-pre-wrap pr-2 text-sm leading-relaxed text-slate-200">
-                    {result.answer}
+                  {showContext ? (
+                    <div className="disiai-chip-row">
+                      {IntentIcon ? (
+                        <span className="disiai-chip">
+                          <IntentIcon size={13} />
+                          {intentMeta?.label ??
+                            recommendation.detected_context.intent}
+                        </span>
+                      ) : null}
+                      <span className="disiai-chip">
+                        <Timer size={13} />
+                        {URGENCY_LABEL[
+                          recommendation.detected_context.urgency
+                        ] ?? recommendation.detected_context.urgency}
+                      </span>
+                      {SituationIcon ? (
+                        <span className="disiai-chip">
+                          <SituationIcon size={13} />
+                          {situationMeta?.label ??
+                            recommendation.detected_context.situation}
+                        </span>
+                      ) : null}
+                      <span className="disiai-chip">
+                        <Wifi size={13} />
+                        {BANDWIDTH_LABEL[bandwidth] ?? bandwidth}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {scoreEntries.length > 0 ? (
+                    <div className="disiai-score-grid">
+                      {scoreEntries.map(([modality, score]) => {
+                        const meta = MODALITY_META[modeKey(modality)];
+                        return (
+                          <div className="disiai-score-row" key={modality}>
+                            <span>{meta.label}</span>
+                            <span className="disiai-score-track">
+                              <span
+                                className={cn("disiai-score-fill", meta.tone)}
+                                style={{
+                                  width: `${(score / maxScore) * 100}%`,
+                                }}
+                              />
+                            </span>
+                            <strong>{score.toFixed(2)}</strong>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+
+                  {result ? null : (
+                    <div className="disiai-rec-actions">
+                      <button
+                        className="disiai-secondary-btn"
+                        disabled={busy}
+                        onClick={() => decide("reject")}
+                        type="button"
+                      >
+                        Tetap di{" "}
+                        {
+                          MODALITY_META[modeKey(recommendation.from_modality)]
+                            .label
+                        }
+                      </button>
+                      <button
+                        className="disiai-primary-btn"
+                        disabled={busy}
+                        onClick={() => decide("accept")}
+                        type="button"
+                      >
+                        Setuju & pindah ke {recommendationMeta.label}
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="disiai-result-note">
+                    Perpindahan baru dijalankan setelah kamu menekan tombol
+                    persetujuan.
                   </p>
                 </div>
+              ) : null}
 
-                {!accepted && recommendation ? (
-                  <p className="mt-3 rounded-lg border border-rose-400/20 bg-rose-400/[0.05] px-3 py-2 text-xs text-rose-200/80">
-                    Kamu menolak perpindahan — konteks tetap dipakai, modalitas
-                    kembali ke {fromVisual?.label}.
-                  </p>
-                ) : null}
+              {result ? (
+                <div className="disiai-answer">
+                  <span className="disiai-answer-label">
+                    <CheckCircle2 size={15} />
+                    Respons aktif Â· {activeMeta.label}
+                  </span>
+                  <p>{result.answer}</p>
 
-                <div className="mt-3 space-y-3">
-                  {mediaSrc(result.media.audio_url) ? (
+                  {result.media.audio_url ? (
                     <AudioPlayer
-                      key={mediaSrc(result.media.audio_url)}
-                      src={mediaSrc(result.media.audio_url) as string}
+                      src={mediaSrc(result.media.audio_url) ?? ""}
                       transcript={result.answer}
                     />
                   ) : null}
-                  {mediaSrc(result.media.video_url) ? (
-                    <video
-                      className="max-h-80 w-full rounded-xl border border-white/10 bg-black"
-                      controls
-                      src={mediaSrc(result.media.video_url)}
-                    >
-                      <track
-                        kind="captions"
-                        label="Transkrip"
-                        src={`data:text/vtt,${encodeURIComponent(
-                          `WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n${result.answer.replaceAll("\n", " ")}`
-                        )}`}
-                        srcLang="id"
-                      />
-                    </video>
+
+                  {result.media.video_url ? (
+                    <div className="disiai-avatar-stage">
+                      <div className="disiai-avatar-visual">
+                        <span className="disiai-avatar-glow" />
+                        <span className="disiai-avatar-head" />
+                        <span className="disiai-avatar-body" />
+                        <span className="disiai-speaking-badge">
+                          <UserRound size={12} /> Avatar merespons
+                        </span>
+                      </div>
+                      <div className="disiai-avatar-copy">
+                        <h2>Avatar siap menemani</h2>
+                        <p>
+                          Mode avatar memakai video mock untuk prototipe.
+                          Integrasi SadTalker masuk dalam scope lanjutan.
+                        </p>
+                        <video
+                          className="disiai-video"
+                          controls
+                          src={mediaSrc(result.media.video_url)}
+                        >
+                          <track
+                            kind="captions"
+                            label="Transkrip"
+                            src={`data:text/vtt,${encodeURIComponent(
+                              `WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n${result.answer.replaceAll("\n", " ")}`
+                            )}`}
+                            srcLang="id"
+                          />
+                        </video>
+                      </div>
+                    </div>
                   ) : null}
-                  {result.media.voice_error || result.media.note ? (
-                    <p className="font-mono text-[10px] tracking-wide text-slate-500">
-                      {result.media.voice_error ?? result.media.note}
+
+                  {result.media.voice_error || result.media.fallback ? (
+                    <p className="disiai-video-note">
+                      {result.media.voice_error ??
+                        result.media.note ??
+                        "Audio fallback digunakan."}
                     </p>
                   ) : null}
-                </div>
 
-                <motion.button
-                  className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-[10px] tracking-widest text-slate-300 uppercase transition hover:border-cyan-300/40 hover:text-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-300"
-                  onClick={reset}
-                  type="button"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <RotateCcw className="size-3.5" />
-                  Sinyal baru
-                </motion.button>
-              </div>
-
-              <div className="space-y-3">
-                <p className="font-mono text-[9px] tracking-[0.24em] text-slate-500 uppercase">
-                  Context payload
-                </p>
-                <pre className="max-h-64 overflow-auto rounded-xl border border-white/[0.07] bg-black/35 p-3 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-slate-500">
-                  {result.context_summary}
-                </pre>
-                <div className="rounded-xl border border-white/[0.07] bg-black/25 p-3">
-                  <p className="font-mono text-[9px] tracking-widest text-slate-600 uppercase">
-                    Evaluation log
-                  </p>
-                  <dl className="mt-2 space-y-1.5 font-mono text-[10px]">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-600">decision</dt>
-                      <dd className="text-slate-300">{result.decision}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-600">latency</dt>
-                      <dd className="text-cyan-300 tabular-nums">
-                        {result.switching_latency_ms} ms
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-slate-600">from → to</dt>
-                      <dd className="text-slate-300">
-                        {recommendation?.from_modality} →{" "}
-                        {result.active_modality}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </div>
-            </motion.section>
-          ) : recommendation ? (
-            <motion.section
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-5 grid gap-5 rounded-2xl border border-cyan-300/20 bg-[#080d18]/90 p-5 shadow-[0_0_60px_rgba(34,211,238,0.06)] backdrop-blur-xl lg:grid-cols-[minmax(0,1fr)_300px]"
-              exit={{ opacity: 0, y: -10 }}
-              initial={{ opacity: 0, y: 18 }}
-              key="decision"
-              transition={{ duration: 0.35 }}
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] tracking-widest text-amber-300/80">
-                    03
-                  </span>
-                  <h2 className="font-mono text-xs font-semibold tracking-[0.18em] text-white uppercase">
-                    Persetujuan manusia · HITL
-                  </h2>
-                </div>
-                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300">
-                  {reason}
-                </p>
-                {intentMeta && situationMeta ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[9px] tracking-wider text-slate-400 uppercase">
-                      {IntentIcon ? (
-                        <IntentIcon className="size-3 text-cyan-300" />
-                      ) : null}
-                      intent: {intentMeta.label}
+                  <div className="disiai-eval-strip">
+                    <span>
+                      <ShieldCheck size={14} />
+                      {result.decision === "accept" ? "Diterima" : "Ditolak"} Â·
+                      evaluation_log tersimpan
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[9px] tracking-wider text-slate-400 uppercase">
-                      {SituationIcon ? (
-                        <SituationIcon className="size-3 text-violet-300" />
-                      ) : null}
-                      situasi: {situationMeta.label}
+                    <span>
+                      <Timer size={14} /> {result.switching_latency_ms} ms
                     </span>
                   </div>
-                ) : null}
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {recommendation.detected_context.signals.map((signal) => (
-                    <span
-                      className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[9px] tracking-wide text-slate-500"
-                      key={signal}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="disiai-chat-dock">
+              <div className="disiai-mode-switcher">
+                {MODALITIES.map((modality) => {
+                  const meta = MODALITY_META[modality];
+                  const Icon = meta.icon;
+                  return (
+                    <button
+                      className={inputModality === modality ? "active" : ""}
+                      key={modality}
+                      onClick={() => changeModality(modality)}
+                      type="button"
                     >
-                      {signal}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {Object.entries(recommendation.scores ?? {}).map(
-                    ([id, score]) => {
-                      const visual = visualFor(id);
-                      const Icon = visual.icon;
-                      return (
-                        <div
-                          className="rounded-lg border border-white/[0.07] bg-black/25 px-3 py-2"
-                          key={id}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 font-mono text-[9px] tracking-wider text-slate-500 uppercase">
-                              <Icon
-                                className="size-3"
-                                style={{ color: visual.hex }}
-                              />
-                              {visual.label}
-                            </span>
-                            <span className="font-mono text-[10px] text-slate-300 tabular-nums">
-                              {score.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-                            <motion.div
-                              animate={{
-                                width: `${Math.max(3, (score / maxScore) * 100)}%`,
-                              }}
-                              className="h-full rounded-full"
-                              initial={{ width: 0 }}
-                              style={{
-                                background: visual.hex,
-                                boxShadow: `0 0 8px ${visual.hex}`,
-                              }}
-                              transition={{ duration: 0.7, ease: "easeOut" }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
+                      <Icon size={14} /> {meta.label}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-black/30 p-4">
-                <div className="flex items-center gap-2 text-amber-200">
-                  <ShieldCheck className="size-4" />
-                  <p className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase">
-                    Eksekusi manual
+              <div className="disiai-dock-input">
+                <span className="disiai-dock-orb">
+                  {inputModality === "voice" ? (
+                    <Mic size={17} />
+                  ) : (
+                    <Sparkles size={17} />
+                  )}
+                </span>
+                <textarea
+                  onChange={handleDraftChange}
+                  onKeyDown={handleDraftKeyDown}
+                  placeholder={
+                    inputModality === "voice"
+                      ? "Ketik transkrip suara di sini..."
+                      : "Tulis pesan untuk DISIAI..."
+                  }
+                  rows={1}
+                  value={draft}
+                />
+                <span className="disiai-dock-hint">Ctrl + Enter</span>
+                <button
+                  aria-label="Kirim pesan"
+                  className="disiai-send-btn"
+                  disabled={!draft.trim() || busy || pendingDecision}
+                  onClick={() => analyze()}
+                  type="button"
+                >
+                  <Send size={17} />
+                </button>
+              </div>
+              {pendingDecision ? (
+                <p className="disiai-dock-note">
+                  Setujui atau tolak rekomendasi dulu sebelum mengirim pesan
+                  baru.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {page === "history" ? (
+          <div className="disiai-page disiai-standard-page">
+            <div className="disiai-page-title">
+              <span className="disiai-kicker">
+                <History size={15} /> Arsip percakapan
+              </span>
+              <h1>Riwayat</h1>
+              <p>Lihat dan lanjutkan sesi yang sudah kamu jalani.</p>
+            </div>
+            <div className="disiai-search-bar">
+              <Search size={18} />
+              <input
+                onChange={(event) => setHistoryQuery(event.target.value)}
+                placeholder="Cari percakapan..."
+                value={historyQuery}
+              />
+              <span>{filteredHistory.length} hasil</span>
+            </div>
+            <div className="disiai-filter-row">
+              {["Semua", "Text", "Voice", "Avatar"].map((filter) => (
+                <button
+                  className={historyFilter === filter ? "active" : ""}
+                  key={filter}
+                  onClick={() => setHistoryFilter(filter)}
+                  type="button"
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+            <div className="disiai-history-groups">
+              {["Hari ini", "Kemarin"].map((day) => {
+                const items = filteredHistory.filter(
+                  (item) => item.day === day
+                );
+                if (items.length === 0) {
+                  return null;
+                }
+                return (
+                  <section key={day}>
+                    <h3>{day}</h3>
+                    {items.map((item) => {
+                      const Icon = MODALITY_META[item.mode].icon;
+                      return (
+                        <button
+                          className="disiai-recent-row disiai-history-item"
+                          key={item.id}
+                          onClick={() => startChat(item.mode, item.preview)}
+                          type="button"
+                        >
+                          <span className="disiai-recent-icon">
+                            <Icon size={18} />
+                          </span>
+                          <span className="disiai-recent-copy">
+                            <strong>{item.title}</strong>
+                            <small>{item.preview}</small>
+                          </span>
+                          <ModePill mode={item.mode} />
+                          <span className="disiai-recent-time">
+                            {item.time}
+                          </span>
+                          <ChevronRight size={18} />
+                        </button>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+              {filteredHistory.length === 0 ? (
+                <p className="disiai-empty-note">
+                  Tidak ada percakapan yang cocok.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {page === "settings" ? (
+          <div className="disiai-page disiai-standard-page">
+            <div className="disiai-page-title">
+              <span className="disiai-kicker">
+                <Settings size={15} /> Ruang kerja
+              </span>
+              <h1>Pengaturan</h1>
+              <p>Sesuaikan tampilan demo dan lihat status engine.</p>
+            </div>
+            <div className="disiai-settings-layout">
+              <div className="disiai-settings-nav">
+                <button className="active" type="button">
+                  Preferensi
+                </button>
+                <button type="button">Engine</button>
+                <button type="button">Tentang</button>
+              </div>
+              <div className="disiai-settings-content">
+                <section className="disiai-settings-section">
+                  <h2>Modalitas utama</h2>
+                  <p>Pilih mode yang dipakai saat membuka percakapan baru.</p>
+                  <div className="disiai-pref-grid">
+                    {MODALITIES.map((modality) => {
+                      const meta = MODALITY_META[modality];
+                      const Icon = meta.icon;
+                      return (
+                        <button
+                          className={inputModality === modality ? "active" : ""}
+                          key={modality}
+                          onClick={() => setInputModality(modality)}
+                          type="button"
+                        >
+                          <Icon size={17} />
+                          <span>
+                            <strong>{meta.label}</strong>
+                            <small>{meta.eyebrow}</small>
+                          </span>
+                          <Check
+                            className={
+                              inputModality === modality
+                                ? "disiai-visible-check"
+                                : ""
+                            }
+                            size={15}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="disiai-settings-section">
+                  <h2>Tampilan demo</h2>
+                  <p>Pengaturan ini hanya berlaku di browser ini.</p>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Tampilkan detail konteks</strong>
+                      <small>Intent, urgensi, situasi, dan bandwidth.</small>
+                    </span>
+                    <button
+                      aria-label="Tampilkan detail konteks"
+                      className={cn("disiai-toggle", showContext && "on")}
+                      onClick={() => setShowContext((value) => !value)}
+                      type="button"
+                    >
+                      <span />
+                    </button>
+                  </div>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Animasi halus</strong>
+                      <small>
+                        Matkan jika kamu lebih nyaman tanpa gerakan.
+                      </small>
+                    </span>
+                    <button
+                      aria-label="Animasi halus"
+                      className={cn("disiai-toggle", smoothMotion && "on")}
+                      onClick={() => setSmoothMotion((value) => !value)}
+                      type="button"
+                    >
+                      <span />
+                    </button>
+                  </div>
+                </section>
+
+                <section className="disiai-settings-section">
+                  <h2>Engine & koneksi</h2>
+                  <p>Status diambil dari endpoint /health.</p>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Model aktif</strong>
+                      <small>{statusLabel}</small>
+                    </span>
+                    <Activity size={17} />
+                  </div>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Bandwidth terdeteksi</strong>
+                      <small>{BANDWIDTH_LABEL[bandwidth] ?? bandwidth}</small>
+                    </span>
+                    <Wifi size={17} />
+                  </div>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Eksekusi perpindahan</strong>
+                      <small>Manual Â· hanya setelah konfirmasi manusia.</small>
+                    </span>
+                    <ShieldCheck size={17} />
+                  </div>
+                </section>
+
+                <div className="disiai-save-row">
+                  <CheckCircle2 size={16} />
+                  Tersimpan lokal
+                  <button
+                    className="disiai-primary-btn"
+                    onClick={() => setPage("home")}
+                    type="button"
+                  >
+                    Kembali ke beranda
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </main>
+
+      <AnimatePresence>
+        {wizardOpen ? (
+          <motion.div
+            animate={{ opacity: 1 }}
+            className="disiai-backdrop"
+            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+          >
+            <motion.div
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="disiai-wizard"
+              exit={{ opacity: 0, scale: 0.98, y: 12 }}
+              initial={{ opacity: 0, scale: 0.98, y: 12 }}
+              role="dialog"
+            >
+              <div className="disiai-wizard-head">
+                <div>
+                  <span className="disiai-kicker">
+                    <Sparkles size={15} /> Rekomendasi personal
+                  </span>
+                  <h2>
+                    {wizardStep === 1
+                      ? "Ceritakan kebutuhanmu"
+                      : recommendationMeta
+                        ? `${recommendationMeta.label} paling cocok untukmu`
+                        : "Menganalisis kebutuhanmu"}
+                  </h2>
+                </div>
+                <button
+                  aria-label="Tutup rekomendasi"
+                  className="disiai-icon-btn"
+                  onClick={() => setWizardOpen(false)}
+                  type="button"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="disiai-progress">
+                <span style={{ width: wizardStep === 1 ? "50%" : "100%" }} />
+              </div>
+
+              {wizardStep === 1 ? (
+                <div className="disiai-wizard-body">
+                  <p className="disiai-wizard-intro">
+                    Dua pertanyaan singkat membantu DISIAI menyarankan
+                    pengalaman terbaik.
+                  </p>
+                  <fieldset className="disiai-fieldset">
+                    <legend>1. Apa yang ingin kamu lakukan?</legend>
+                    {PURPOSES.map((option) => (
+                      <label
+                        className={purpose === option ? "selected" : ""}
+                        key={option}
+                      >
+                        <input
+                          checked={purpose === option}
+                          name="purpose"
+                          onChange={() => setPurpose(option)}
+                          type="radio"
+                        />
+                        <span>{option}</span>
+                        <Check size={17} />
+                      </label>
+                    ))}
+                  </fieldset>
+                  <fieldset className="disiai-fieldset">
+                    <legend>2. Bagaimana situasimu sekarang?</legend>
+                    {SITUATIONS.map((option) => (
+                      <label
+                        className={situation === option ? "selected" : ""}
+                        key={option}
+                      >
+                        <input
+                          checked={situation === option}
+                          name="situation"
+                          onChange={() => setSituation(option)}
+                          type="radio"
+                        />
+                        <span>{option}</span>
+                        <Check size={17} />
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
+              ) : (
+                <div className="disiai-wizard-body">
+                  {busy && !recommendation ? (
+                    <div className="disiai-wizard-loading">
+                      <Loader2 className="disiai-spin" size={20} />
+                      <span>Engine sedang membaca situasimu...</span>
+                    </div>
+                  ) : null}
+                  {error ? (
+                    <div className="disiai-error">
+                      <AlertCircle size={17} />
+                      <span>{error}</span>
+                    </div>
+                  ) : null}
+                  {recommendation &&
+                  recommendationMeta &&
+                  RecommendationIcon ? (
+                    <>
+                      <div className="disiai-result-hero">
+                        <span
+                          className={cn(
+                            "disiai-mode-icon",
+                            recommendationMeta.tone
+                          )}
+                        >
+                          <RecommendationIcon size={26} />
+                        </span>
+                        <div>
+                          <ModePill
+                            mode={recommendation.recommended_modality}
+                          />
+                          <h3>
+                            {
+                              HEADLINE[
+                                modeKey(recommendation.recommended_modality)
+                              ]
+                            }
+                          </h3>
+                          <p>{reason || recommendation.reason}</p>
+                        </div>
+                      </div>
+                      <div className="disiai-wizard-reasons">
+                        <div>
+                          <Check size={17} />
+                          <span>
+                            <strong>Sesuai tujuanmu</strong>
+                            <small>
+                              {purpose} membutuhkan jawaban yang nyaman.
+                            </small>
+                          </span>
+                        </div>
+                        <div>
+                          <Check size={17} />
+                          <span>
+                            <strong>Nyaman untuk situasimu</strong>
+                            <small>{situation}.</small>
+                          </span>
+                        </div>
+                        <div>
+                          <Gauge size={17} />
+                          <span>
+                            <strong>Keyakinan engine</strong>
+                            <small>{confidence}% berdasarkan konteks.</small>
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                  <p className="disiai-result-note">
+                    Rekomendasi tidak mengikatâ€”perpindahan tetap butuh
+                    persetujuanmu.
                   </p>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-                  Engine hanya merekomendasikan. Tidak ada perpindahan modalitas
-                  sebelum kamu menekan tombol di bawah.
-                </p>
-                <div className="mt-4 space-y-2">
-                  <motion.button
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-3 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
-                    disabled={busy}
-                    onClick={accept}
-                    style={{
-                      background: `${toVisual?.hex}1a`,
-                      borderColor: `${toVisual?.hex}99`,
-                      color: toVisual?.hex,
-                      outlineColor: toVisual?.hex,
-                    }}
+              )}
+
+              <div className="disiai-wizard-footer">
+                {wizardStep === 2 ? (
+                  <button
+                    className="disiai-secondary-btn"
+                    onClick={() => setWizardStep(1)}
                     type="button"
-                    whileHover={busy ? undefined : { scale: 1.02 }}
-                    whileTap={busy ? undefined : { scale: 0.98 }}
                   >
-                    {busy ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <ThumbsUp className="size-3.5" />
-                    )}
-                    {recommendation.modality_switch_detected
-                      ? `Pindah ke ${toVisual?.label}`
-                      : `Lanjut di ${toVisual?.label}`}
-                  </motion.button>
-                  <motion.button
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase transition hover:border-white/20 hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
-                    disabled={busy}
-                    onClick={reject}
+                    <ArrowLeft size={17} /> Kembali
+                  </button>
+                ) : (
+                  <button
+                    className="disiai-secondary-btn"
+                    onClick={() => setWizardOpen(false)}
                     type="button"
-                    whileHover={busy ? undefined : { scale: 1.02 }}
-                    whileTap={busy ? undefined : { scale: 0.98 }}
                   >
-                    <ThumbsDown className="size-3.5" />
-                    {recommendation.modality_switch_detected
-                      ? `Tetap di ${fromVisual?.label}`
-                      : "Tolak rekomendasi"}
-                  </motion.button>
-                </div>
+                    Lewati
+                  </button>
+                )}
+                {wizardStep === 1 ? (
+                  <button
+                    className="disiai-primary-btn"
+                    disabled={busy}
+                    onClick={runWizard}
+                    type="button"
+                  >
+                    Lihat rekomendasi <ArrowRight size={17} />
+                  </button>
+                ) : (
+                  <button
+                    className="disiai-primary-btn"
+                    disabled={busy || !recommendation}
+                    onClick={finishWizard}
+                    type="button"
+                  >
+                    Mulai dengan {recommendationMeta?.label ?? "Text"}
+                    <ArrowRight size={17} />
+                  </button>
+                )}
               </div>
-            </motion.section>
-          ) : null}
-        </AnimatePresence>
-
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-4 font-mono text-[9px] tracking-wider text-slate-600 uppercase">
-          <span>Prototipe tahap 4 · rule engine + konfirmasi manusia</span>
-          <span>evaluation_log · text / voice / avatar</span>
-        </footer>
-      </div>
+            </motion.div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
-  );
-}
-
-function EngineStatus({
-  health,
-  offline,
-}: {
-  health: HealthData | null;
-  offline: boolean;
-}) {
-  if (offline) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-rose-300">
-        <span className="size-1.5 rounded-full bg-rose-400" />
-        Backend offline
-      </span>
-    );
-  }
-  if (!health) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-slate-400">
-        <Loader2 className="size-3 animate-spin" />
-        Connecting
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/5 px-3 py-1.5 text-emerald-300/90">
-      <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-      {health.llm_model ?? health.llm_provider ?? "engine"}
-    </span>
   );
 }
