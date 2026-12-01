@@ -50,12 +50,20 @@ import { cn } from "@/lib/utils";
 type ModalityId = "text" | "voice" | "avatar";
 type PageId = "home" | "chat" | "history" | "settings";
 
+type ContextOverride = {
+  intent?: "technical" | "quick_question" | "interpersonal";
+  urgency?: "low" | "medium" | "high";
+  situation?: "private" | "public" | "hands_free";
+  typing_comfortable?: boolean;
+};
+
 type DetectedContext = {
   intent: string;
   urgency: string;
   situation: string;
   bandwidth: string;
   historical_preference: string | null;
+  typing_comfortable?: boolean | null;
   signals: string[];
 };
 
@@ -219,6 +227,27 @@ const SITUATIONS = [
   "Lebih nyaman berbicara",
   "Ingin interaksi yang ekspresif",
 ];
+
+const PURPOSE_INTENT: Record<
+  string,
+  NonNullable<ContextOverride["intent"]>
+> = {
+  "Mengerjakan tugas": "technical",
+  "Mencari informasi": "quick_question",
+  "Berdiskusi santai": "interpersonal",
+};
+
+const SITUATION_CONTEXT: Record<string, ContextOverride> = {
+  "Bisa mengetik dengan nyaman": {
+    situation: "private",
+    typing_comfortable: true,
+  },
+  "Lebih nyaman berbicara": { situation: "hands_free" },
+  "Ingin interaksi yang ekspresif": {
+    situation: "private",
+    intent: "interpersonal",
+  },
+};
 
 const INTENT_META: Record<string, { icon: LucideIcon; label: string }> = {
   interpersonal: { icon: Users, label: "Interpersonal" },
@@ -482,6 +511,9 @@ export function RoutingDemo() {
   const [historyQuery, setHistoryQuery] = useState("");
   const [showContext, setShowContext] = useState(true);
   const [smoothMotion, setSmoothMotion] = useState(true);
+  const [settingsTab, setSettingsTab] = useState<
+    "preferensi" | "engine" | "tentang"
+  >("preferensi");
 
   useEffect(() => {
     setBandwidth(detectBandwidth());
@@ -540,10 +572,22 @@ export function RoutingDemo() {
   }, []);
 
   const analyze = useCallback(
-    async (override?: { modality?: ModalityId; text?: string }) => {
+    async (
+      override?: {
+        modality?: ModalityId;
+        text?: string;
+        context?: ContextOverride;
+      }
+    ) => {
       const payloadText = (override?.text ?? draft).trim();
       if (!payloadText || busy) {
         return;
+      }
+      // HITL tetap terjaga: rekomendasi lama tidak pernah dieksekusi tanpa
+      // konfirmasi, jadi aman dibatalkan saat pesan baru dikirim.
+      if (recommendation && !result) {
+        setRecommendation(null);
+        setResult(null);
       }
       const payloadModality = override?.modality ?? inputModality;
       setMessages((current) => [
@@ -569,6 +613,7 @@ export function RoutingDemo() {
             conversation_id: getConversationId(),
             input_modality: payloadModality,
             text: payloadText,
+            ...(override?.context ?? {}),
           }
         );
         setRecommendation(data);
@@ -579,7 +624,15 @@ export function RoutingDemo() {
         setBusy(false);
       }
     },
-    [bandwidth, busy, draft, getConversationId, inputModality]
+    [
+      bandwidth,
+      busy,
+      draft,
+      getConversationId,
+      inputModality,
+      recommendation,
+      result,
+    ]
   );
 
   const decide = useCallback(
@@ -700,8 +753,15 @@ export function RoutingDemo() {
 
   const runWizard = useCallback(() => {
     setWizardStep(2);
-    analyze({ modality: "text", text: wizardText });
-  }, [analyze, wizardText]);
+    const situationContext = SITUATION_CONTEXT[situation] ?? {};
+    const context: ContextOverride = {
+      intent:
+        situationContext.intent ?? PURPOSE_INTENT[purpose] ?? "technical",
+      situation: situationContext.situation ?? "private",
+      urgency: "low",
+    };
+    analyze({ modality: "text", text: wizardText, context });
+  }, [analyze, purpose, situation, wizardText]);
 
   const finishWizard = useCallback(() => {
     const modality = modeKey(recommendation?.recommended_modality ?? "text");
@@ -1165,7 +1225,7 @@ export function RoutingDemo() {
                       <p>{message.text}</p>
                       <small>
                         {message.modality
-                          ? `${MODALITY_META[message.modality].label} Â· `
+                          ? `${MODALITY_META[message.modality].label} | `
                           : ""}
                         {message.time}
                       </small>
@@ -1236,7 +1296,7 @@ export function RoutingDemo() {
                       )}
                     >
                       {recommendation.modality_switch_detected
-                        ? `Switch ${recommendation.from_modality} â†’ ${recommendation.to_modality}`
+                        ? `Switch ${recommendation.from_modality} -> ${recommendation.to_modality}`
                         : "Tetap di modalitas saat ini"}
                     </span>
                     <span>
@@ -1332,7 +1392,7 @@ export function RoutingDemo() {
                 <div className="disiai-answer">
                   <span className="disiai-answer-label">
                     <CheckCircle2 size={15} />
-                    Respons aktif Â· {activeMeta.label}
+                    Respons aktif | {activeMeta.label}
                   </span>
                   <p>{result.answer}</p>
 
@@ -1388,7 +1448,7 @@ export function RoutingDemo() {
                   <div className="disiai-eval-strip">
                     <span>
                       <ShieldCheck size={14} />
-                      {result.decision === "accept" ? "Diterima" : "Ditolak"} Â·
+                      {result.decision === "accept" ? "Diterima" : "Ditolak"} |
                       evaluation_log tersimpan
                     </span>
                     <span>
@@ -1440,7 +1500,7 @@ export function RoutingDemo() {
                 <button
                   aria-label="Kirim pesan"
                   className="disiai-send-btn"
-                  disabled={!draft.trim() || busy || pendingDecision}
+                  disabled={!draft.trim() || busy}
                   onClick={() => analyze()}
                   type="button"
                 >
@@ -1449,8 +1509,8 @@ export function RoutingDemo() {
               </div>
               {pendingDecision ? (
                 <p className="disiai-dock-note">
-                  Setujui atau tolak rekomendasi dulu sebelum mengirim pesan
-                  baru.
+                  Rekomendasi sebelumnya belum diputuskan. Mengirim pesan baru
+                  akan membatalkannya; perpindahan tidak dieksekusi.
                 </p>
               ) : null}
             </div>
@@ -1545,13 +1605,31 @@ export function RoutingDemo() {
             </div>
             <div className="disiai-settings-layout">
               <div className="disiai-settings-nav">
-                <button className="active" type="button">
+                <button
+                  className={settingsTab === "preferensi" ? "active" : ""}
+                  onClick={() => setSettingsTab("preferensi")}
+                  type="button"
+                >
                   Preferensi
                 </button>
-                <button type="button">Engine</button>
-                <button type="button">Tentang</button>
+                <button
+                  className={settingsTab === "engine" ? "active" : ""}
+                  onClick={() => setSettingsTab("engine")}
+                  type="button"
+                >
+                  Engine
+                </button>
+                <button
+                  className={settingsTab === "tentang" ? "active" : ""}
+                  onClick={() => setSettingsTab("tentang")}
+                  type="button"
+                >
+                  Tentang
+                </button>
               </div>
               <div className="disiai-settings-content">
+                {settingsTab === "preferensi" ? (
+                  <>
                 <section className="disiai-settings-section">
                   <h2>Modalitas utama</h2>
                   <p>Pilih mode yang dipakai saat membuka percakapan baru.</p>
@@ -1619,7 +1697,11 @@ export function RoutingDemo() {
                     </button>
                   </div>
                 </section>
+                  </>
+                ) : null}
 
+                {settingsTab === "engine" ? (
+                  <>
                 <section className="disiai-settings-section">
                   <h2>Engine & koneksi</h2>
                   <p>Status diambil dari endpoint /health.</p>
@@ -1627,6 +1709,24 @@ export function RoutingDemo() {
                     <span>
                       <strong>Model aktif</strong>
                       <small>{statusLabel}</small>
+                    </span>
+                    <Activity size={17} />
+                  </div>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Provider</strong>
+                      <small>{health?.llm_provider ?? "Tidak tersedia"}</small>
+                    </span>
+                    <Sparkles size={17} />
+                  </div>
+                  <div className="disiai-setting-row">
+                    <span>
+                      <strong>Status koneksi</strong>
+                      <small>
+                        {healthError
+                          ? "Backend tidak terjangkau"
+                          : (health?.status ?? "Memeriksa...")}
+                      </small>
                     </span>
                     <Activity size={17} />
                   </div>
@@ -1640,11 +1740,50 @@ export function RoutingDemo() {
                   <div className="disiai-setting-row">
                     <span>
                       <strong>Eksekusi perpindahan</strong>
-                      <small>Manual Â· hanya setelah konfirmasi manusia.</small>
+                      <small>Manual | hanya setelah konfirmasi manusia.</small>
                     </span>
                     <ShieldCheck size={17} />
                   </div>
                 </section>
+                  </>
+                ) : null}
+
+                {settingsTab === "tentang" ? (
+                  <section className="disiai-settings-section">
+                    <h2>Tentang DISIAI</h2>
+                    <p>Prototipe skripsi routing multimodal adaptif.</p>
+                    <div className="disiai-setting-row">
+                      <span>
+                        <strong>Fokus penelitian</strong>
+                        <small>
+                          Ekstraksi konteks, rule engine, guardrail LLM, dan
+                          evaluasi HITL.
+                        </small>
+                      </span>
+                      <Sparkles size={17} />
+                    </div>
+                    <div className="disiai-setting-row">
+                      <span>
+                        <strong>Mekanisme aman</strong>
+                        <small>
+                          Backend hanya merekomendasikan. Perpindahan berjalan
+                          setelah Setuju atau Tolak.
+                        </small>
+                      </span>
+                      <ShieldCheck size={17} />
+                    </div>
+                    <div className="disiai-setting-row">
+                      <span>
+                        <strong>Video avatar</strong>
+                        <small>
+                          Mock untuk prototipe. Lip-sync SadTalker masuk scope
+                          lanjutan.
+                        </small>
+                      </span>
+                      <UserRound size={17} />
+                    </div>
+                  </section>
+                ) : null}
 
                 <div className="disiai-save-row">
                   <CheckCircle2 size={16} />
@@ -1816,7 +1955,7 @@ export function RoutingDemo() {
                     </>
                   ) : null}
                   <p className="disiai-result-note">
-                    Rekomendasi tidak mengikatâ€”perpindahan tetap butuh
+                    Rekomendasi tidak mengikat - perpindahan tetap butuh
                     persetujuanmu.
                   </p>
                 </div>

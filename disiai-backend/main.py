@@ -11,7 +11,15 @@ from pydantic import BaseModel, Field
 
 import db
 from config import settings
-from engine import DetectedContext, Modality, Recommendation, recommend
+from engine import (
+    DetectedContext,
+    Intent,
+    Modality,
+    Recommendation,
+    Situation,
+    Urgency,
+    recommend,
+)
 from extractor import extract_context
 from handlers import avatar_sadtalker, text_qwen, voice_whisper
 from logger import get_evaluation_logs, log_evaluation
@@ -56,6 +64,12 @@ class RecommendRequest(BaseModel):
     input_modality: Modality = Modality.TEXT
     use_llm: bool | None = None
     bandwidth: str | None = None
+    # Structured answers from the "bantu pilih mode" wizard. They are explicit
+    # user input, so they outrank keyword/LLM inference.
+    intent: Intent | None = None
+    urgency: Urgency | None = None
+    situation: Situation | None = None
+    typing_comfortable: bool | None = None
 
 
 class ConfirmRequest(BaseModel):
@@ -103,6 +117,26 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
         use_llm=request.use_llm,
         bandwidth=request.bandwidth,
     )
+    explicit_signals: list[str] = []
+    for field, value in (
+        ("intent", request.intent),
+        ("urgency", request.urgency),
+        ("situation", request.situation),
+    ):
+        if value is not None and getattr(context, field) != value:
+            setattr(context, field, value)
+            explicit_signals.append(f"explicit:{field}={value.value}")
+    if (
+        request.typing_comfortable is not None
+        and context.typing_comfortable != request.typing_comfortable
+    ):
+        context.typing_comfortable = request.typing_comfortable
+        explicit_signals.append(
+            f"explicit:typing_comfortable={str(request.typing_comfortable).lower()}"
+        )
+    if explicit_signals:
+        context.signals = [*context.signals, *explicit_signals]
+
     suggestion = recommend(context, request.text)
 
     from_modality = request.input_modality.value

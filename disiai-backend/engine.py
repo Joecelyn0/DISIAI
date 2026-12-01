@@ -45,6 +45,9 @@ class DetectedContext(BaseModel):
     situation: Situation
     bandwidth: Bandwidth = Bandwidth.UNKNOWN
     historical_preference: Modality | None = None
+    # Explicit answer from the "bantu pilih mode" wizard. It is direct user
+    # input, not an inference, so it carries a strong but auditable weight.
+    typing_comfortable: bool | None = None
     signals: list[str] = Field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
@@ -56,6 +59,7 @@ class DetectedContext(BaseModel):
             "historical_preference": (
                 self.historical_preference.value if self.historical_preference else None
             ),
+            "typing_comfortable": self.typing_comfortable,
             "signals": self.signals,
         }
 
@@ -93,6 +97,8 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         add(Modality.TEXT, 0.45, "bandwidth rendah: teks paling ringan")
     elif context.bandwidth == Bandwidth.HIGH:
         add(Modality.AVATAR, 0.10, "bandwidth tinggi mendukung video/avatar")
+    if context.typing_comfortable:
+        add(Modality.TEXT, 1.00, "pengguna menyatakan nyaman mengetik")
 
     # Voice: hands-free or urgent/quick answers.
     if context.situation == Situation.HANDS_FREE:
