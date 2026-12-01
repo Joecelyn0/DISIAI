@@ -44,6 +44,9 @@ Buka `http://localhost:3000/disiai`.
 4. `GET /evaluations` dipakai runner Tahap 5 untuk mengambil
    `switching_latency_ms` dan keputusan user.
 
+Diagram mekanisme switch dan alur sistem: `DIAGRAMS.md` (sumber Mermaid) dan
+`docs/switch-mechanism.svg` / `docs/system-flow.svg` (versi siap pakai).
+
 ## Evaluasi Tahap 5
 
 ```powershell
