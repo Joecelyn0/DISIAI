@@ -1,0 +1,305 @@
+{
+  "meta": {
+    "title": "Skenario evaluasi Tahap 5 DISIAI",
+    "version": "1.0",
+    "description": "18 skenario end-to-end untuk menguji ekstraksi konteks, rule engine, switch detection, HITL, dan pencatatan evaluation_log. 15 skenario memiliki expected modality; 3 skenario eksploratif dipakai untuk catatan kualitatif.",
+    "expected_rule": {
+      "text": "teknis/analitis, ruang publik, atau bandwidth rendah",
+      "voice": "hands-free atau urgensi tinggi/pertanyaan singkat",
+      "avatar": "wawancara, konsultasi, refleksi, atau bandwidth tinggi dengan niat interpersonal"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "T01_tech_debug",
+      "category": "text",
+      "name": "Debug kode Python",
+      "text": "Tolong analisis kode Python ini dan jelaskan error-nya",
+      "input_modality": "text",
+      "bandwidth": "high",
+      "expected_modality": "text",
+      "expected_context": {
+        "intent": "technical",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Sinyal teknis kuat; bandwidth tinggi tidak boleh mengalahkan teks."
+    },
+    {
+      "id": "T02_report_long",
+      "category": "text",
+      "name": "Laporan analitis panjang",
+      "text": "Tolong susun dan bandingkan arsitektur sistem lama dengan sistem baru, lalu evaluasi kekuatan dan kelemahan masing-masing dalam tabel. Saya ingin laporan ini bisa dibaca ulang, diedit, dan dipakai sebagai dokumen pendukung presentasi penelitian. Sertakan juga ringkasan teknis yang rapi di bagian akhir agar mudah ditinjang oleh dosen pembimbing.",
+      "input_modality": "voice",
+      "bandwidth": "unknown",
+      "expected_modality": "text",
+      "expected_context": {
+        "intent": "technical",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "unknown"
+      },
+      "decision": "accept",
+      "note": "Pesan panjang dan analitis; input voice sengaja dipakai untuk memicu switch voice→text."
+    },
+    {
+      "id": "T03_low_bandwidth",
+      "category": "text",
+      "name": "Bandwidth rendah",
+      "text": "Jelaskan singkat perbedaan HTTP dan HTTPS",
+      "input_modality": "avatar",
+      "bandwidth": "low",
+      "expected_modality": "text",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "low"
+      },
+      "decision": "accept",
+      "note": "Bandwidth rendah mengutamakan teks meski pertanyaannya singkat."
+    },
+    {
+      "id": "T04_public_privacy",
+      "category": "text",
+      "name": "Ruang publik butuh privasi",
+      "text": "Saya sedang di depan banyak orang, jangan tampilkan suara",
+      "input_modality": "voice",
+      "bandwidth": "high",
+      "expected_modality": "text",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "low",
+        "situation": "public",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Ruang publik menekan avatar/suara demi privasi."
+    },
+    {
+      "id": "T05_analytical_reject",
+      "category": "text",
+      "name": "Analisis dengan penolakan HITL",
+      "text": "Bandingkan arsitektur sistem lama dan baru, lalu buat tabel evaluasinya",
+      "input_modality": "text",
+      "bandwidth": "medium",
+      "expected_modality": "text",
+      "expected_context": {
+        "intent": "technical",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "medium"
+      },
+      "decision": "reject",
+      "note": "Uji bahwa reject tidak mengeksekusi switch dan tetap mencatat evaluation_log."
+    },
+    {
+      "id": "V01_driving_urgent",
+      "category": "voice",
+      "name": "Menyetir dan mendesak",
+      "text": "Sibuk menyetir, segera jawab singkat",
+      "input_modality": "text",
+      "bandwidth": "medium",
+      "expected_modality": "voice",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "high",
+        "situation": "hands_free",
+        "bandwidth": "medium"
+      },
+      "decision": "accept",
+      "note": "Skenario kanonik hands-free + urgensi tinggi."
+    },
+    {
+      "id": "V02_urgent_cannot_type",
+      "category": "voice",
+      "name": "Mendesak dan tangan penuh di kantor",
+      "text": "Harus sekarang juga, saya di kantor dan tidak bisa mengetik",
+      "input_modality": "text",
+      "bandwidth": "high",
+      "expected_modality": "voice",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "high",
+        "situation": "hands_free",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Konflik kantor/publik vs hands-free; prioritas hands-free + urgent."
+    },
+    {
+      "id": "V03_cooking_low_bw",
+      "category": "voice",
+      "name": "Masak dengan bandwidth rendah",
+      "text": "Tangan penuh sedang masak, tolong bantu jawab",
+      "input_modality": "avatar",
+      "bandwidth": "low",
+      "expected_modality": "voice",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "low",
+        "situation": "hands_free",
+        "bandwidth": "low"
+      },
+      "decision": "accept",
+      "note": "Hands-free harus menang atas bandwidth rendah."
+    },
+    {
+      "id": "V04_short_question_reject",
+      "category": "voice",
+      "name": "Pertanyaan singkat dengan penolakan",
+      "text": "Jam berapa rapatnya?",
+      "input_modality": "text",
+      "bandwidth": "unknown",
+      "expected_modality": "voice",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "unknown"
+      },
+      "decision": "reject",
+      "note": "Uji HITL: user boleh tetap di teks meski engine menyarankan voice."
+    },
+    {
+      "id": "V05_private_workout",
+      "category": "voice",
+      "name": "Olahraga di ruang privat",
+      "text": "Sedang olahraga, tidak bisa mengetik, tapi ini privat",
+      "input_modality": "text",
+      "bandwidth": "high",
+      "expected_modality": "voice",
+      "expected_context": {
+        "intent": "quick_question",
+        "urgency": "low",
+        "situation": "hands_free",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Bandwidth tinggi dan privat tidak boleh mengalahkan hands-free."
+    },
+    {
+      "id": "A01_interview",
+      "category": "avatar",
+      "name": "Simulasi wawancara",
+      "text": "Simulasi wawancara kerja, saya ingin latihan",
+      "input_modality": "text",
+      "bandwidth": "high",
+      "expected_modality": "avatar",
+      "expected_context": {
+        "intent": "interpersonal",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Skenario avatar kanonik."
+    },
+    {
+      "id": "A02_consultation",
+      "category": "avatar",
+      "name": "Konsultasi karier privat",
+      "text": "Saya ingin konsultasi privat tentang rencana karier",
+      "input_modality": "voice",
+      "bandwidth": "high",
+      "expected_modality": "avatar",
+      "expected_context": {
+        "intent": "interpersonal",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Input voice sengaja dipakai untuk memicu switch voice→avatar."
+    },
+    {
+      "id": "A03_reflection",
+      "category": "avatar",
+      "name": "Refleksi dan curhat",
+      "text": "Malam ini saya ingin refleksi dan curhat tentang hari yang panjang",
+      "input_modality": "text",
+      "bandwidth": "medium",
+      "expected_modality": "avatar",
+      "expected_context": {
+        "intent": "interpersonal",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "medium"
+      },
+      "decision": "accept",
+      "note": "Kebutuhan reflektif tetap avatar walau bandwidth sedang."
+    },
+    {
+      "id": "A04_facetime_reject",
+      "category": "avatar",
+      "name": "Tatap muka virtual dengan penolakan",
+      "text": "Bisa tatap muka virtual untuk bimbingan skripsi?",
+      "input_modality": "text",
+      "bandwidth": "high",
+      "expected_modality": "avatar",
+      "expected_context": {
+        "intent": "interpersonal",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "high"
+      },
+      "decision": "reject",
+      "note": "Uji HITL pada rekomendasi avatar."
+    },
+    {
+      "id": "A05_roleplay",
+      "category": "avatar",
+      "name": "Role play pewawancara",
+      "text": "Ayo role play sebagai pewawancara, saya ingin latihan interview",
+      "input_modality": "voice",
+      "bandwidth": "high",
+      "expected_modality": "avatar",
+      "expected_context": {
+        "intent": "interpersonal",
+        "urgency": "low",
+        "situation": "private",
+        "bandwidth": "high"
+      },
+      "decision": "accept",
+      "note": "Input voice sengaja dipakai untuk memicu switch voice→avatar."
+    },
+    {
+      "id": "E01_ambiguous_waiting",
+      "category": "eksploratif",
+      "name": "Kalimat ambigu: menunggu",
+      "text": "Saya sedang menunggu percakapan berikutnya.",
+      "input_modality": "text",
+      "bandwidth": "unknown",
+      "expected_modality": null,
+      "expected_context": null,
+      "decision": "reject",
+      "note": "Diketahui lemah pada Qwen 3B. Dipakai sebagai temuan kualitatif, bukan metrik akurasi."
+    },
+    {
+      "id": "E02_short_neutral",
+      "category": "eksploratif",
+      "name": "Respons netral sangat pendek",
+      "text": "Oke",
+      "input_modality": "text",
+      "bandwidth": "unknown",
+      "expected_modality": null,
+      "expected_context": null,
+      "decision": "accept",
+      "note": "Tanpa sinyal kuat; engine jatuh ke default voice karena pesan pendek."
+    },
+    {
+      "id": "E03_conflict",
+      "category": "eksploratif",
+      "name": "Konflik publik + curhat + bandwidth rendah",
+      "text": "Saya di ruang publik tapi ingin curhat, bandwidth rendah",
+      "input_modality": "text",
+      "bandwidth": "low",
+      "expected_modality": null,
+      "expected_context": null,
+      "decision": "reject",
+      "note": "Aturan avatar (curhat) bertabrakan dengan privasi publik dan bandwidth rendah; perlu kebijakan prioritas."
+    }
+  ]
+}

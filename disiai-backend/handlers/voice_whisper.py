@@ -77,7 +77,14 @@ def synthesize_sync(text: str, *, voice: str | None = None) -> dict[str, str]:
 
     filename = f"{uuid.uuid4().hex}.mp3"
     target = _output_dir() / filename
-    _synthesize(text, voice or settings.tts_voice, target)
+    try:
+        _synthesize(text, voice or settings.tts_voice, target)
+    except Exception as exc:
+        # edge-tts raises provider/network specific errors (NoAudioReceived,
+        # WebSocket failures, ...). They must not abort /confirm: the answer and
+        # evaluation log still matter, and the caller can fall back to text.
+        target.unlink(missing_ok=True)
+        raise RuntimeError(f"Edge-TTS gagal: {exc}") from exc
     return {
         "audio_url": f"/media/mock/out/{filename}",
         "voice": voice or settings.tts_voice,

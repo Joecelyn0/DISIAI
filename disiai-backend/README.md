@@ -34,6 +34,14 @@ Copy-Item .env.example .env
 Ollama belum berjalan? Jalankan `ollama serve` lalu `ollama pull qwen2.5:7b-instruct`.
 Tanpa Ollama, ekstraksi memakai heuristik dan jawaban memakai mode demo.
 
+Saat LLM aktif, `extractor.py` tetap menerapkan guardrail deterministik: sinyal
+eksplisit pada teks (`menyetir`, `tidak bisa mengetik`, `wawancara`, `?`, dll.)
+mengalahkan label LLM yang tidak memiliki bukti tekstual. Jejaknya tercatat di
+`detected_context.signals` dengan prefix `guardrail:`.
+
+Kegagalan Edge-TTS (misalnya `NoAudioReceived`) ditangani sebagai `voice_error`
+di respons `/confirm`; jawaban teks dan `evaluation_log` tetap tersimpan.
+
 ## Chat endpoint (OpenAI / Claude)
 
 Isi `.env` untuk memakai endpoint OpenAI-compatible. Kredensial hanya dipakai
@@ -95,3 +103,17 @@ Next.js memanggil backend lewat proxy same-origin:
 - `/api/disiai/media/[...path]`
 
 Halaman demo: `http://localhost:3000/disiai`.
+
+## Evaluasi Tahap 5
+
+Skenario, runner metrik, dan laporan hasil ada di folder `evaluation/` pada root
+repo. Jalankan dari root repo ketika backend aktif:
+
+```powershell
+python evaluation/run_evaluation.py
+python evaluation/run_evaluation.py --use-llm false   # baseline heuristik
+```
+
+Runner memanggil `/recommend` → `/confirm` → `/evaluations`, lalu menulis
+`evaluation/results/latest.json` dan `latest.md`. Detail metrik dan definisi
+ada di `evaluation/README.md`.

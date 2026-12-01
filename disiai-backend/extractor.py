@@ -24,7 +24,10 @@ HANDS_FREE_PATTERNS = (
     r"hands?.?free|sibuk mengetik|menyetir|nyetir|masak|olahraga|sedang jalan|"
     r"tangan penuh|tidak bisa mengetik|bukan di depan laptop"
 )
-PUBLIC_PATTERNS = r"publik|tempat umum|ruang publik|di kantor|di depan orang|orang lain|privasi"
+PUBLIC_PATTERNS = (
+    r"publik|tempat umum|ruang publik|di kantor|di depan (banyak )?orang|"
+    r"banyak orang|orang lain|privasi"
+)
 PRIVATE_PATTERNS = r"privat|pribadi|sendiri|ruang sendiri|tidak ada orang"
 
 
@@ -104,6 +107,83 @@ def _heuristic(text: str, bandwidth: Bandwidth) -> dict[str, Any]:
     }
 
 
+def _has_signal(signals: list[str], prefix: str) -> bool:
+    return any(str(signal).startswith(prefix) for signal in signals)
+
+
+def _apply_guardrails(
+    llm_result: dict[str, Any], heuristic: dict[str, Any]
+) -> dict[str, Any]:
+    """Let explicit keyword signals override weak LLM inference.
+
+    Qwen 3B sometimes invents a situation/intent that has no textual evidence
+    (e.g. "public" without any public-space cue). The SRS rules are meant to be
+    auditable, so an explicit cue in the message wins over a fuzzy LLM label.
+    """
+    signals = list(llm_result.get("signals", []))
+    intent = llm_result["intent"]
+    situation = llm_result["situation"]
+    urgency = llm_result["urgency"]
+
+    heuristic_signals = heuristic["signals"]
+    hands_free = _has_signal(heuristic_signals, "hands_free:")
+    public = _has_signal(heuristic_signals, "publik:")
+    private = _has_signal(heuristic_signals, "privat:")
+
+    if hands_free:
+        if situation != Situation.HANDS_FREE:
+            signals.append("guardrail:situation=hands_free")
+        situation = Situation.HANDS_FREE
+    elif public:
+        if situation != Situation.PUBLIC:
+            signals.append("guardrail:situation=public")
+        situation = Situation.PUBLIC
+    elif private:
+        if situation != Situation.PRIVATE:
+            signals.append("guardrail:situation=private")
+        situation = Situation.PRIVATE
+    elif situation in (Situation.HANDS_FREE, Situation.PUBLIC):
+        # No textual evidence: fall back to the SRS default (private).
+        signals.append("guardrail:situation=private(default)")
+        situation = Situation.PRIVATE
+
+    interpersonal = _has_signal(heuristic_signals, "interpersonal:")
+    technical = _has_signal(heuristic_signals, "teknis:")
+    quick_question = "pertanyaan singkat" in heuristic_signals
+
+    if interpersonal:
+        if intent != Intent.INTERPERSONAL:
+            signals.append("guardrail:intent=interpersonal")
+        intent = Intent.INTERPERSONAL
+    elif technical:
+        if intent != Intent.TECHNICAL:
+            signals.append("guardrail:intent=technical")
+        intent = Intent.TECHNICAL
+    elif quick_question:
+        if intent != Intent.QUICK_QUESTION:
+            signals.append("guardrail:intent=quick_question")
+        intent = Intent.QUICK_QUESTION
+    elif (
+        heuristic["intent"] == Intent.QUICK_QUESTION
+        and intent == Intent.TECHNICAL
+    ):
+        # Short message with no analytical keyword should not become "technical".
+        signals.append("guardrail:intent=quick_question(default)")
+        intent = Intent.QUICK_QUESTION
+
+    if _has_signal(heuristic_signals, "urgent:") and urgency != Urgency.HIGH:
+        signals.append("guardrail:urgency=high")
+        urgency = Urgency.HIGH
+
+    return {
+        "intent": intent,
+        "urgency": urgency,
+        "situation": situation,
+        "bandwidth": llm_result["bandwidth"],
+        "signals": signals,
+    }
+
+
 def _llm_extract(
     text: str, *, use_llm: bool, bandwidth: Bandwidth
 ) -> dict[str, Any] | None:
@@ -128,7 +208,7 @@ def _llm_extract(
         signals = result.get("signals", [])
         if not isinstance(signals, list):
             signals = []
-        return {
+        detected = {
             "intent": intent,
             "urgency": urgency,
             "situation": situation,
@@ -136,6 +216,7 @@ def _llm_extract(
             "signals": [f"llm:{signal}" for signal in signals if isinstance(signal, str)]
             or ["llm"],
         }
+        return _apply_guardrails(detected, _heuristic(text, bandwidth))
     except (KeyError, ValueError, RuntimeError, TypeError):
         return None
 
