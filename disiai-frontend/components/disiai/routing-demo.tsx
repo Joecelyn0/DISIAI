@@ -329,9 +329,22 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     method: "POST",
   });
-  const data = await response.json();
+  const raw = await response.text();
+  let data: unknown = null;
+  try {
+    data = raw ? JSON.parse(raw) : null;
+  } catch {
+    data = null;
+  }
   if (!response.ok) {
-    throw new Error(data.error ?? JSON.stringify(data));
+    const message =
+      data && typeof data === "object" && "error" in data
+        ? String((data as { error: unknown }).error)
+        : raw.slice(0, 160) || `HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  if (data === null) {
+    throw new Error("Respons backend bukan JSON. Coba muat ulang halaman.");
   }
   return data as T;
 }

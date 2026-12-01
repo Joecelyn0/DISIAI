@@ -1,11 +1,13 @@
 """DISIAI FastAPI middleware: adaptive multimodal routing with human confirmation."""
 
+import logging
 import time
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -49,6 +51,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.mount("/media", StaticFiles(directory=settings.static_dir), name="media")
+
+
+@app.exception_handler(Exception)
+async def internal_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Always return JSON so the test client never parses 'Internal Server Error'."""
+    logging.getLogger("disiai").exception(
+        "Gagal menangani %s %s", request.method, request.url.path, exc_info=exc
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": (
+                "Backend sedang mengalami gangguan (misalnya koneksi database). "
+                "Tunggu beberapa detik lalu coba lagi."
+            )
+        },
+    )
 
 
 class ExtractRequest(BaseModel):
