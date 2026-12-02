@@ -183,4 +183,7 @@ def build_context_summary(
         if len(content) > 300:
             content = content[:297] + "..."
         lines.append(f"- {message['role']} ({message['modality']}): {content}")
-    return "Ringkasan percakapan sebelumnya:\n" + "\n".join(lines)
+    return (
+        "Ringkasan percakapan sebelumnya (untuk kontinuitas saja; jangan mengarang "
+        "situasi pengguna yang tidak disebutkan):\n" + "\n".join(lines)
+    )

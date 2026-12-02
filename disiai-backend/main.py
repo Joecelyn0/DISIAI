@@ -216,15 +216,29 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
     }
 
 
-def _answer_with_context(context_summary: str, user_text: str) -> tuple[str, bool]:
+def _answer_with_context(
+    context_summary: str, user_text: str, *, modality: Modality
+) -> tuple[str, bool]:
+    modality_hint = {
+        Modality.TEXT: "Jawab dengan teks yang jelas dan terstruktur.",
+        Modality.VOICE: "Jawab singkat, natural, dan enak didengar saat diucapkan.",
+        Modality.AVATAR: "Jawab ramah, ekspresif, dan natural seperti percakapan tatap muka.",
+    }[modality]
     try:
         reply = text_qwen.chat_completion(
             [
                 {
                     "role": "system",
                     "content": (
-                        "Kamu adalah DISIAI, asisten adaptif. Gunakan ringkasan konteks "
-                        "berikut agar percakapan tidak terputus:\n" + context_summary
+                        "Kamu adalah DISIAI, asisten adaptif multimodal. "
+                        "Jawab pertanyaan pengguna secara langsung, membantu, dan relevan. "
+                        "Dalam DISIAI, 'routing multimodal' atau 'modalitas' berarti memilih "
+                        "cara interaksi text/voice/avatar, BUKAN sistem transportasi. "
+                        "Gunakan ringkasan konteks hanya untuk kontinuitas percakapan; "
+                        "jangan mengarang situasi pengguna (misalnya sedang menyetir, sakit, "
+                        "atau di tempat tertentu) kecuali disebutkan jelas di pesan pengguna. "
+                        f"Modalitas aktif saat ini: {modality.value}. {modality_hint}\n\n"
+                        f"{context_summary}"
                     ),
                 },
                 {"role": "user", "content": user_text},
@@ -245,7 +259,9 @@ def _dispatch(
     context_summary: str,
     user_text: str,
 ) -> tuple[str, dict[str, Any]]:
-    answer, fallback = _answer_with_context(context_summary, user_text)
+    answer, fallback = _answer_with_context(
+        context_summary, user_text, modality=modality
+    )
     media: dict[str, Any] = {"fallback": fallback}
 
     if modality == Modality.VOICE:

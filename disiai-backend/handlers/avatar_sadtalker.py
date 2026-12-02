@@ -79,6 +79,7 @@ def generate(
         shutil.copyfile(mock_source, target)
         return {
             "video_url": f"/media/mock/out/{target.name}",
+            "audio_url": audio_url,
             "mock": True,
             "text": text,
         }

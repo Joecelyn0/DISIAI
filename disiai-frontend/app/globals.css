@@ -1826,6 +1826,35 @@ textarea:focus-visible {
   border-radius: 10px;
 }
 
+.disiai-avatar-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.disiai-avatar-mouth {
+  position: absolute;
+  top: 104px;
+  left: 82px;
+  width: 16px;
+  height: 11px;
+  background: #4c3335;
+  border-radius: 0 0 10px 10px;
+  transform-origin: center top;
+  transition: transform 70ms linear;
+}
+
+.disiai-avatar-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.disiai-avatar-player .disiai-audio-range {
+  margin-top: 8px;
+}
+
 .disiai-video-note {
   margin: 10px 0 0;
   font-size: 10px;
@@ -1912,6 +1941,30 @@ textarea:focus-visible {
   border-radius: 10px;
 }
 
+.disiai-dock-mic {
+  color: var(--disiai-purple);
+  cursor: pointer;
+  background: var(--disiai-purple-soft);
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.disiai-dock-mic:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.disiai-dock-mic.listening,
+.disiai-voice-button.listening {
+  color: white;
+  background: #d9465f;
+}
+
+.disiai-dock-mic.listening {
+  box-shadow: 0 0 0 4px #fce7eb;
+}
+
 .disiai-dock-input textarea {
   flex: 1;
   min-height: 22px;
@@ -1944,6 +1997,14 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   color: #278a69;
+}
+
+.disiai-dock-error {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: #b4233c;
 }
 
 .disiai-mode-switcher button:disabled {

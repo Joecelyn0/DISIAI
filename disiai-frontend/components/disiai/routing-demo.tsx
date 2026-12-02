@@ -117,9 +117,41 @@ type NetworkInformation = {
   saveData?: boolean;
 };
 
+type SpeechRecognitionResultItem = {
+  transcript: string;
+};
+
+type SpeechRecognitionResultEntry = {
+  isFinal: boolean;
+  0: SpeechRecognitionResultItem;
+  length: number;
+};
+
+type SpeechRecognitionResultEventLike = {
+  results: ArrayLike<SpeechRecognitionResultEntry>;
+};
+
+type SpeechRecognitionErrorEventLike = {
+  error: string;
+};
+
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onend: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
 type MediaResult = {
   audio_url?: string;
   video_url?: string;
+  mock?: boolean;
   fallback?: boolean;
   voice_error?: string;
   note?: string;
@@ -178,20 +210,20 @@ const MODALITIES: ModalityId[] = ["text", "voice", "avatar"];
 
 const EXAMPLES: { label: string; text: string }[] = [
   {
-    label: "Menyetir",
-    text: "Sibuk menyetir, segera jawab singkat",
+    label: "Ringkas riset",
+    text: "Ringkas 3 poin penting dari catatan risetku",
   },
   {
     label: "Debug kode",
     text: "Tolong analisis kode Python ini dan jelaskan error-nya",
   },
   {
-    label: "Ruang publik",
-    text: "Saya sedang di depan banyak orang, jangan tampilkan suara",
+    label: "Tanya cepat",
+    text: "Jelaskan singkat apa itu routing adaptif multimodal",
   },
   {
-    label: "Wawancara",
-    text: "Simulasi wawancara kerja, saya ingin latihan",
+    label: "Refleksi",
+    text: "Bantu aku refleksi singkat tentang hasil riset hari ini",
   },
 ];
 
@@ -415,6 +447,39 @@ function detectBandwidth(): string {
   return "unknown";
 }
 
+function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const speechWindow = window as Window & {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return (
+    speechWindow.SpeechRecognition ??
+    speechWindow.webkitSpeechRecognition ??
+    null
+  );
+}
+
+function formatSpeechError(code: string): string {
+  switch (code) {
+    case "not-allowed":
+    case "service-not-allowed":
+      return "Izin mikrofon ditolak. Aktifkan izin mikrofon di browser atau ketik transkrip manual.";
+    case "no-speech":
+      return "Tidak ada suara terdeteksi. Coba bicara lebih dekat ke mikrofon.";
+    case "audio-capture":
+      return "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.";
+    case "network":
+      return "Pengenalan suara browser gagal terhubung (butuh koneksi internet).";
+    case "aborted":
+      return "";
+    default:
+      return "Gagal mengenali suara. Coba lagi atau ketik transkrip manual.";
+  }
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
     body: JSON.stringify(body),
@@ -590,6 +655,271 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
   );
 }
 
+function AvatarPlayer({
+  audioSrc,
+  videoSrc,
+  transcript,
+  mock,
+}: {
+  audioSrc?: string | null;
+  videoSrc?: string | null;
+  transcript: string;
+  mock?: boolean;
+}) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const graphRef = useRef<{
+    context: AudioContext;
+    analyser: AnalyserNode;
+    source: MediaElementAudioSourceNode;
+    bins: Uint8Array;
+  } | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [mouth, setMouth] = useState(0);
+  const useVideo = Boolean(videoSrc && !mock);
+
+  const ensureAudioGraph = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || graphRef.current) {
+      return graphRef.current;
+    }
+    const BrowserAudioContext =
+      window.AudioContext ??
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!BrowserAudioContext) {
+      return null;
+    }
+    try {
+      const context = new BrowserAudioContext();
+      const source = context.createMediaElementSource(audio);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyser.connect(context.destination);
+      const graph = {
+        analyser,
+        bins: new Uint8Array(analyser.frequencyBinCount),
+        context,
+        source,
+      };
+      graphRef.current = graph;
+      return graph;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const graph = graphRef.current;
+      if (graph) {
+        graph.analyser.getByteFrequencyData(graph.bins);
+        const average =
+          graph.bins.reduce((total, value) => total + value, 0) /
+          graph.bins.length;
+        setMouth(Math.min(1, average / 110));
+      } else {
+        setMouth(0);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    frameRef.current = frame;
+    return () => {
+      cancelAnimationFrame(frame);
+      frameRef.current = null;
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      const graph = graphRef.current;
+      if (!graph) {
+        return;
+      }
+      graph.source.disconnect();
+      graph.analyser.disconnect();
+      graph.context.close().catch(() => undefined);
+      graphRef.current = null;
+    },
+    []
+  );
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    const video = videoRef.current;
+    if (!audio) {
+      return;
+    }
+    const onTime = () => {
+      setProgress(audio.currentTime);
+      if (video && Number.isFinite(video.duration) && video.duration > 0) {
+        const target = audio.currentTime % video.duration;
+        if (Math.abs(video.currentTime - target) > 0.35) {
+          video.currentTime = target;
+        }
+      }
+    };
+    const onMeta = () => setDuration(audio.duration || 0);
+    const onEnd = () => {
+      setPlaying(false);
+      setMouth(0);
+      video?.pause();
+    };
+    audio.addEventListener("timeupdate", onTime);
+    audio.addEventListener("loadedmetadata", onMeta);
+    audio.addEventListener("ended", onEnd);
+    return () => {
+      audio.removeEventListener("timeupdate", onTime);
+      audio.removeEventListener("loadedmetadata", onMeta);
+      audio.removeEventListener("ended", onEnd);
+    };
+  }, []);
+
+  const toggle = useCallback(async () => {
+    const audio = audioRef.current;
+    if (!audio) {
+      return;
+    }
+    if (playing) {
+      audio.pause();
+      videoRef.current?.pause();
+      setPlaying(false);
+      setMouth(0);
+      return;
+    }
+    try {
+      const graph = ensureAudioGraph();
+      await graph?.context.resume();
+      await audio.play();
+      await videoRef.current?.play();
+      setPlaying(true);
+    } catch {
+      setPlaying(false);
+    }
+  }, [ensureAudioGraph, playing]);
+
+  const seek = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const audio = audioRef.current;
+    if (!audio) {
+      return;
+    }
+    const value = Number(event.target.value);
+    audio.currentTime = value;
+    setProgress(value);
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = value % video.duration;
+    }
+  }, []);
+
+  return (
+    <div className="disiai-avatar-stage disiai-avatar-player">
+      <div className="disiai-avatar-visual">
+        {useVideo ? (
+          <video
+            className="disiai-avatar-video"
+            loop
+            muted
+            playsInline
+            ref={videoRef}
+            src={mediaSrc(videoSrc ?? "") ?? undefined}
+          />
+        ) : (
+          <>
+            <span className="disiai-avatar-glow" />
+            <span className="disiai-avatar-head" />
+            <span
+              className="disiai-avatar-mouth"
+              style={{ transform: `scaleY(${0.55 + mouth * 1.6})` }}
+            />
+            <span className="disiai-avatar-body" />
+          </>
+        )}
+        <span className="disiai-speaking-badge">
+          <UserRound size={12} /> {playing ? "Avatar berbicara" : "Avatar siap"}
+        </span>
+      </div>
+      <div className="disiai-avatar-copy">
+        <h2>Avatar siap menemani</h2>
+        <p>
+          {useVideo
+            ? "Video lip-sync diputar bersamaan dengan suara dari satu tombol."
+            : "Suara dan ekspresi avatar digerakkan bersama oleh satu pemutar."}
+        </p>
+        <div className="disiai-avatar-controls">
+          <button
+            aria-label={playing ? "Jeda avatar" : "Putar avatar"}
+            className="disiai-play-btn"
+            onClick={() => {
+              toggle().catch(() => undefined);
+            }}
+            type="button"
+          >
+            {playing ? (
+              <Pause size={16} />
+            ) : (
+              <Play className="disiai-play-icon" size={16} />
+            )}
+          </button>
+          <div className="disiai-audio-body">
+            <div className="disiai-wave">
+              {WAVEFORM.map((bar) => (
+                <motion.span
+                  animate={{ opacity: playing ? [0.4, 1, 0.4] : 0.55 }}
+                  key={bar.id}
+                  style={{ height: `${bar.height * 100}%` }}
+                  transition={{
+                    delay: bar.offset * 0.07,
+                    duration: 0.65 + bar.offset * 0.12,
+                    repeat: playing ? Number.POSITIVE_INFINITY : 0,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="disiai-audio-time">
+              <span>{formatTime(progress)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </div>
+        </div>
+        <input
+          aria-label="Posisi suara avatar"
+          className="disiai-audio-range"
+          max={duration || 0}
+          min={0}
+          onChange={seek}
+          step={0.1}
+          type="range"
+          value={progress}
+        />
+        {audioSrc ? (
+          <audio
+            className="disiai-hidden-audio"
+            preload="metadata"
+            ref={audioRef}
+            src={mediaSrc(audioSrc) ?? ""}
+          >
+            <track
+              kind="captions"
+              label="Transkrip"
+              src={`data:text/vtt,${encodeURIComponent(
+                `WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n${transcript.replaceAll("\n", " ")}`
+              )}`}
+              srcLang="id"
+            />
+          </audio>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function RoutingDemo() {
   const conversationId = useRef<string | null>(null);
   const [page, setPage] = useState<PageId>("home");
@@ -614,7 +944,11 @@ export function RoutingDemo() {
   const [wizardStep, setWizardStep] = useState(1);
   const [wizardAnswers, setWizardAnswers] =
     useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const voicePrefixRef = useRef("");
   const [voiceListening, setVoiceListening] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(true);
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const [historyFilter, setHistoryFilter] = useState("Semua");
   const [historyQuery, setHistoryQuery] = useState("");
   const [showContext, setShowContext] = useState(true);
@@ -625,6 +959,7 @@ export function RoutingDemo() {
 
   useEffect(() => {
     setBandwidth(detectBandwidth());
+    setSpeechSupported(Boolean(getSpeechRecognitionConstructor()));
     setToday(
       new Date().toLocaleDateString("id-ID", {
         day: "numeric",
@@ -654,6 +989,18 @@ export function RoutingDemo() {
       });
     return () => {
       cancelled = true;
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      if (recognition) {
+        recognition.onend = null;
+        recognition.onerror = null;
+        recognition.onresult = null;
+        try {
+          recognition.stop();
+        } catch {
+          // Ignore errors if recognition already ended.
+        }
+      }
     };
   }, []);
 
@@ -679,14 +1026,112 @@ export function RoutingDemo() {
     return conversationId.current;
   }, []);
 
+  const stopVoiceInput = useCallback(() => {
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) {
+      recognition.onend = null;
+      recognition.onerror = null;
+      recognition.onresult = null;
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore errors if recognition already ended.
+      }
+    }
+    setVoiceListening(false);
+  }, []);
+
+  const toggleVoiceInput = useCallback(() => {
+    if (voiceListening) {
+      stopVoiceInput();
+      return;
+    }
+    const Recognition = getSpeechRecognitionConstructor();
+    if (!Recognition) {
+      setSpeechSupported(false);
+      setSpeechError(
+        "Browser ini belum mendukung Web Speech API. Gunakan Chrome atau Edge, atau ketik transkrip manual."
+      );
+      return;
+    }
+
+    setSpeechError(null);
+    voicePrefixRef.current = draft.trim();
+    const recognition = new Recognition();
+    recognition.lang = "id-ID";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      const parts: string[] = [];
+      for (const entry of Array.from(event.results)) {
+        const transcript = entry?.[0]?.transcript?.trim();
+        if (transcript) {
+          parts.push(transcript);
+        }
+      }
+      const spoken = parts.join(" ").trim();
+      const prefix = voicePrefixRef.current;
+      if (spoken) {
+        setDraft(prefix ? `${prefix} ${spoken}` : spoken);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      const message = formatSpeechError(event.error);
+      if (message) {
+        setSpeechError(message);
+      }
+      recognitionRef.current = null;
+      setVoiceListening(false);
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setVoiceListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setVoiceListening(true);
+    } catch {
+      recognitionRef.current = null;
+      setVoiceListening(false);
+      setSpeechError(
+        "Tidak dapat memulai mikrofon. Pastikan tidak ada tab lain yang mengunci mikrofon."
+      );
+    }
+  }, [draft, stopVoiceInput, voiceListening]);
+
+  const applyConfirm = useCallback((data: ConfirmData) => {
+    setResult(data);
+    setInputModality(modeKey(data.active_modality));
+    setSwitchNotice(null);
+    setMessages((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        modality: modeKey(data.active_modality),
+        role: "assistant",
+        text: data.answer,
+        time: clockNow(),
+      },
+    ]);
+  }, []);
+
   const analyze = useCallback(
     async (
       override?: {
         modality?: ModalityId;
         text?: string;
         context?: ContextOverride;
+        forceRecommendation?: boolean;
       }
     ) => {
+      stopVoiceInput();
+      setSpeechError(null);
       const payloadText = (override?.text ?? draft).trim();
       if (!payloadText || busy) {
         return;
@@ -727,7 +1172,24 @@ export function RoutingDemo() {
             ...(override?.context ?? {}),
           }
         );
-        setRecommendation(data);
+        const explicitSwitch =
+          data.explicit_modality &&
+          modeKey(data.explicit_modality) !== payloadModality;
+        if (override?.forceRecommendation || explicitSwitch) {
+          // Rekomendasi/HITL hanya muncul saat wizard atau permintaan pindah
+          // modalitas eksplisit dari user.
+          setRecommendation(data);
+        } else {
+          // Modalitas sudah dipilih: lanjut chat di jalur yang sama tanpa
+          // menawarkan perpindahan lagi.
+          const confirmed = await postJson<ConfirmData>("/api/disiai/confirm", {
+            conversation_id: getConversationId(),
+            decision: "accept",
+            message_id: data.message_id,
+            target_modality: payloadModality,
+          });
+          applyConfirm(confirmed);
+        }
         setTraceStep(4);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Analisis gagal");
@@ -736,6 +1198,7 @@ export function RoutingDemo() {
       }
     },
     [
+      applyConfirm,
       bandwidth,
       busy,
       draft,
@@ -743,6 +1206,7 @@ export function RoutingDemo() {
       inputModality,
       recommendation,
       result,
+      stopVoiceInput,
     ]
   );
 
@@ -759,41 +1223,30 @@ export function RoutingDemo() {
           decision,
           message_id: recommendation.message_id,
         });
-        setResult(data);
         // Setelah HITL disetujui, dock langsung mengikuti modalitas aktif.
-        setInputModality(modeKey(data.active_modality));
-        setSwitchNotice(null);
-        setMessages((current) => [
-          ...current,
-          {
-            id: crypto.randomUUID(),
-            modality: modeKey(data.active_modality),
-            role: "assistant",
-            text: data.answer,
-            time: clockNow(),
-          },
-        ]);
+        applyConfirm(data);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Konfirmasi gagal");
       } finally {
         setBusy(false);
       }
     },
-    [busy, getConversationId, recommendation]
+    [applyConfirm, busy, getConversationId, recommendation]
   );
 
   const resetChat = useCallback(() => {
+    stopVoiceInput();
     setDraft("");
     setMessages([]);
     setRecommendation(null);
     setResult(null);
     setPendingSwitch(null);
     setSwitchNotice(null);
+    setSpeechError(null);
     setError(null);
     setTraceStep(0);
-    setVoiceListening(false);
     conversationId.current = null;
-  }, []);
+  }, [stopVoiceInput]);
 
   const startChat = useCallback(
     (modality: ModalityId, prompt = "") => {
@@ -828,7 +1281,8 @@ export function RoutingDemo() {
       setError(null);
       setSwitchNotice(null);
       setTraceStep(0);
-      setVoiceListening(false);
+      stopVoiceInput();
+      setSpeechError(null);
       setBusy(true);
       try {
         const data = await postJson<SwitchRequestData>(
@@ -855,7 +1309,7 @@ export function RoutingDemo() {
         setBusy(false);
       }
     },
-    [busy, getConversationId, inputModality]
+    [busy, getConversationId, inputModality, stopVoiceInput]
   );
 
   const decideSwitch = useCallback(
@@ -957,22 +1411,45 @@ export function RoutingDemo() {
     return `${purposeLabel}. ${situationLabel}. ${urgencyLabel}. Koneksi ${bandwidthLabel.toLowerCase()}. ${typingLabel}.`;
   }, [wizardAnswers]);
 
-  const runWizard = useCallback(() => {
+  const runWizard = useCallback(async () => {
     setWizardStep(WIZARD_RESULT_STEP);
-    const context: ContextOverride = {
-      bandwidth: wizardAnswers.bandwidth,
-      intent: wizardAnswers.purpose,
-      situation: wizardAnswers.situation,
-      typing_comfortable: wizardAnswers.typing === "yes",
-      urgency: wizardAnswers.urgency,
-    };
-    analyze({ modality: "text", text: wizardText, context });
-  }, [analyze, wizardAnswers, wizardText]);
+    setError(null);
+    setResult(null);
+    setRecommendation(null);
+    setBusy(true);
+    try {
+      const data = await postJson<RecommendationData>(
+        "/api/disiai/recommend",
+        {
+          bandwidth: wizardAnswers.bandwidth,
+          conversation_id: getConversationId(),
+          input_modality: "text",
+          intent: wizardAnswers.purpose,
+          situation: wizardAnswers.situation,
+          text: wizardText,
+          typing_comfortable: wizardAnswers.typing === "yes",
+          urgency: wizardAnswers.urgency,
+        }
+      );
+      setRecommendation(data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Analisis gagal");
+    } finally {
+      setBusy(false);
+    }
+  }, [getConversationId, wizardAnswers, wizardText]);
 
   const finishWizard = useCallback(() => {
     const modality = modeKey(recommendation?.recommended_modality ?? "text");
     setInputModality(modality);
     setDraft(wizardText);
+    // Wizard hanya memilih modalitas awal. Bawa state bersih ke chat agar
+    // tidak ada kartu persetujuan lama yang muncul lagi.
+    setRecommendation(null);
+    setResult(null);
+    setPendingSwitch(null);
+    setSwitchNotice(null);
+    setTraceStep(0);
     setWizardOpen(false);
     setPage("chat");
     setMobileNav(false);
@@ -1045,12 +1522,10 @@ export function RoutingDemo() {
     TYPING_OPTIONS,
     wizardAnswers.typing
   );
-  const activeMeta =
-    MODALITY_META[
-      modeKey(
-        result?.active_modality ?? recommendation?.to_modality ?? inputModality
-      )
-    ];
+  const activeModeKey = modeKey(
+    result?.active_modality ?? recommendation?.to_modality ?? inputModality
+  );
+  const activeMeta = MODALITY_META[activeModeKey];
   const filteredHistory = HISTORY_ITEMS.filter((item) => {
     const matchesMode =
       historyFilter === "Semua" || item.mode === historyFilter;
@@ -1404,8 +1879,18 @@ export function RoutingDemo() {
               {inputModality === "voice" && !result ? (
                 <section className="disiai-voice-stage">
                   <button
-                    className="disiai-voice-button"
-                    onClick={() => setVoiceListening((value) => !value)}
+                    aria-label={
+                      voiceListening
+                        ? "Hentikan input suara"
+                        : "Mulai bicara lewat mikrofon"
+                    }
+                    aria-pressed={voiceListening}
+                    className={cn(
+                      "disiai-voice-button",
+                      voiceListening && "listening"
+                    )}
+                    disabled={busy}
+                    onClick={toggleVoiceInput}
                     type="button"
                   >
                     {voiceListening ? <Pause size={24} /> : <Mic size={24} />}
@@ -1420,8 +1905,11 @@ export function RoutingDemo() {
                     {voiceListening ? "Mendengarkan..." : "Siap berbicara?"}
                   </h2>
                   <p>
-                    Ketik transkrip percakapan di bawah. Engine akan
-                    mempertimbangkan situasi hands-free.
+                    {voiceListening
+                      ? "Bicara sekarang, suara langsung diubah ke teks di kotak input. Tekan lagi untuk berhenti."
+                      : speechSupported
+                        ? "Tekan tombol mikrofon untuk bicara (Bahasa Indonesia), atau ketik transkrip di bawah."
+                        : "Browser ini belum mendukung Web Speech API. Gunakan Chrome/Edge atau ketik transkrip di bawah."}
                   </p>
                 </section>
               ) : null}
@@ -1440,7 +1928,7 @@ export function RoutingDemo() {
                     onClick={() => applyExample(EXAMPLES[0].text)}
                     type="button"
                   >
-                    Pakai contoh: menyetir
+                    Pakai contoh: ringkas riset
                   </button>
                 </div>
               ) : null}
@@ -1713,45 +2201,21 @@ export function RoutingDemo() {
                   </span>
                   <p>{result.answer}</p>
 
-                  {result.media.audio_url ? (
+                  {result.media.audio_url && activeModeKey !== "avatar" ? (
                     <AudioPlayer
                       src={mediaSrc(result.media.audio_url) ?? ""}
                       transcript={result.answer}
                     />
                   ) : null}
 
-                  {result.media.video_url ? (
-                    <div className="disiai-avatar-stage">
-                      <div className="disiai-avatar-visual">
-                        <span className="disiai-avatar-glow" />
-                        <span className="disiai-avatar-head" />
-                        <span className="disiai-avatar-body" />
-                        <span className="disiai-speaking-badge">
-                          <UserRound size={12} /> Avatar merespons
-                        </span>
-                      </div>
-                      <div className="disiai-avatar-copy">
-                        <h2>Avatar siap menemani</h2>
-                        <p>
-                          Mode avatar memakai video mock untuk prototipe.
-                          Integrasi SadTalker masuk dalam scope lanjutan.
-                        </p>
-                        <video
-                          className="disiai-video"
-                          controls
-                          src={mediaSrc(result.media.video_url)}
-                        >
-                          <track
-                            kind="captions"
-                            label="Transkrip"
-                            src={`data:text/vtt,${encodeURIComponent(
-                              `WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n${result.answer.replaceAll("\n", " ")}`
-                            )}`}
-                            srcLang="id"
-                          />
-                        </video>
-                      </div>
-                    </div>
+                  {activeModeKey === "avatar" &&
+                  (result.media.video_url || result.media.audio_url) ? (
+                    <AvatarPlayer
+                      audioSrc={result.media.audio_url}
+                      mock={result.media.mock}
+                      transcript={result.answer}
+                      videoSrc={result.media.video_url}
+                    />
                   ) : null}
 
                   {result.media.voice_error || result.media.fallback ? (
@@ -1799,19 +2263,42 @@ export function RoutingDemo() {
               </div>
 
               <div className="disiai-dock-input">
-                <span className="disiai-dock-orb">
-                  {inputModality === "voice" ? (
-                    <Mic size={17} />
-                  ) : (
+                {inputModality === "voice" ? (
+                  <button
+                    aria-label={
+                      voiceListening
+                        ? "Hentikan mikrofon"
+                        : "Bicara lewat mikrofon"
+                    }
+                    aria-pressed={voiceListening}
+                    className={cn(
+                      "disiai-dock-orb disiai-dock-mic",
+                      voiceListening && "listening"
+                    )}
+                    disabled={busy}
+                    onClick={toggleVoiceInput}
+                    title={
+                      voiceListening
+                        ? "Klik untuk berhenti mendengarkan"
+                        : "Klik untuk bicara (Bahasa Indonesia)"
+                    }
+                    type="button"
+                  >
+                    {voiceListening ? <Pause size={16} /> : <Mic size={17} />}
+                  </button>
+                ) : (
+                  <span className="disiai-dock-orb">
                     <Sparkles size={17} />
-                  )}
-                </span>
+                  </span>
+                )}
                 <textarea
                   onChange={handleDraftChange}
                   onKeyDown={handleDraftKeyDown}
                   placeholder={
                     inputModality === "voice"
-                      ? "Ketik transkrip suara di sini..."
+                      ? voiceListening
+                        ? "Mendengarkan suara Anda..."
+                        : "Klik ikon mikrofon untuk bicara, atau ketik transkrip..."
                       : "Tulis pesan untuk DISIAI..."
                   }
                   rows={1}
@@ -1828,6 +2315,11 @@ export function RoutingDemo() {
                   <Send size={17} />
                 </button>
               </div>
+              {speechError ? (
+                <p className="disiai-dock-note disiai-dock-error">
+                  <AlertCircle size={13} /> {speechError}
+                </p>
+              ) : null}
               {pendingDecision ? (
                 <p className="disiai-dock-note">
                   Rekomendasi sebelumnya belum diputuskan. Mengirim pesan baru
