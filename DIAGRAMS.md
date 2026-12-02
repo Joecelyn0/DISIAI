@@ -23,7 +23,7 @@ flowchart TD
         direction LR
         D1["TEXT<br/>technical +0.65 · public +0.55<br/>low BW +0.45 · panjang +0.15 · kode +0.20"]
         D2["VOICE<br/>hands_free +0.75 · urgent +0.65<br/>quick question +0.15 · pendek +0.10"]
-        D3["AVATAR<br/>interpersonal +0.75 · interview +0.90<br/>private +0.20 · high BW +0.10"]
+        D3["AVATAR<br/>interpersonal +0.75 · interview +0.90<br/>private +0.20 (hanya dengan bukti) · high BW +0.10"]
     end
 
     D --> D1

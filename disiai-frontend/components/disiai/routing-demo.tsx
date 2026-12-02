@@ -53,7 +53,7 @@ type PageId = "home" | "chat" | "history" | "settings";
 type ContextOverride = {
   intent?: "technical" | "quick_question" | "interpersonal";
   urgency?: "low" | "medium" | "high";
-  situation?: "private" | "public" | "hands_free";
+  situation?: "private" | "public" | "hands_free" | "unknown";
   bandwidth?: "low" | "medium" | "high";
   typing_comfortable?: boolean;
 };
@@ -389,6 +389,7 @@ const SITUATION_META: Record<string, { icon: LucideIcon; label: string }> = {
   hands_free: { icon: Volume2, label: "Hands-free" },
   private: { icon: Lock, label: "Privat" },
   public: { icon: Eye, label: "Ruang publik" },
+  unknown: { icon: HelpCircle, label: "Tidak diketahui" },
 };
 
 const BANDWIDTH_LABEL: Record<string, string> = {

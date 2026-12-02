@@ -1,6 +1,6 @@
 # DISIAI — Hasil Evaluasi Tahap 5
 
-- Waktu: `2026-12-02T02:17:07+00:00`
+- Waktu: `2026-12-02T14:45:09+00:00`
 - Backend: `http://127.0.0.1:8000`
 - Mode ekstraksi: `server`
 - Model: `ollama / qwen2.5:3b-instruct`
@@ -25,9 +25,9 @@
 
 | Sumber | n | Min | Rata-rata | Median | P95 | Maks |
 | --- | --- | --- | --- | --- | --- | --- |
-| recommend_client | 18 | 7275 | 10854.8 | 9676.5 | 16886.7 | 23651 |
-| confirm_client | 18 | 9888 | 19726.3 | 19145.5 | 34029.3 | 34507 |
-| stored_switching | 18 | 10620 | 20180.7 | 19705.5 | 34430.6 | 34842 |
+| recommend_client | 18 | 7985 | 11963.8 | 11715.0 | 17141.8 | 19963 |
+| confirm_client | 18 | 7232 | 26228.3 | 24865.0 | 39586.0 | 51333 |
+| stored_switching | 18 | 7971 | 26426.4 | 25447.0 | 40341.5 | 48958 |
 
 Catatan: `stored_switching` berasal dari kolom `switching_latency_ms` di `evaluation_log`; `recommend_client` dan `confirm_client` diukur dari sisi runner.
 
@@ -43,24 +43,24 @@ Catatan: `stored_switching` berasal dari kolom `switching_latency_ms` di `evalua
 
 | ID | Status | Input | Diharapkan | Aktual | Cocok | Switch | Keputusan | Latensi log |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T01_tech_debug | ok | text | text | text | Ya | tetap | accept | 12501 |
-| T02_report_long | ok | voice | text | text | Ya | voice→text | accept | 20300 |
-| T03_low_bandwidth | ok | avatar | text | text | Ya | avatar→text | accept | 22693 |
-| T04_public_privacy | ok | voice | text | text | Ya | voice→text | accept | 10620 |
-| T05_analytical_reject | ok | text | text | text | Ya | tetap | reject | 32819 |
-| V01_driving_urgent | ok | text | voice | voice | Ya | text→voice | accept | 12270 |
-| V02_urgent_cannot_type | ok | text | voice | voice | Ya | text→voice | accept | 14498 |
-| V03_cooking_low_bw | ok | avatar | voice | voice | Ya | avatar→voice | accept | 18380 |
-| V04_short_question_reject | ok | text | voice | voice | Ya | text→voice | reject | 11415 |
-| V05_private_workout | ok | text | voice | voice | Ya | text→voice | accept | 13272 |
-| A01_interview | ok | text | avatar | avatar | Ya | text→avatar | accept | 34842 |
-| A02_consultation | ok | voice | avatar | avatar | Ya | voice→avatar | accept | 22150 |
-| A03_reflection | ok | text | avatar | avatar | Ya | text→avatar | accept | 23506 |
-| A04_facetime_reject | ok | text | avatar | avatar | Ya | text→avatar | reject | 13926 |
-| A05_roleplay | ok | voice | avatar | avatar | Ya | voice→avatar | accept | 34358 |
-| E01_ambiguous_waiting | ok | text | eksploratif | voice | — | text→voice | reject | 19111 |
-| E02_short_neutral | ok | text | eksploratif | voice | — | text→voice | accept | 23044 |
-| E03_conflict | ok | text | eksploratif | avatar | — | text→avatar | reject | 23548 |
+| T01_tech_debug | ok | text | text | text | Ya | tetap | accept | 16731 |
+| T02_report_long | ok | voice | text | text | Ya | voice→text | accept | 38821 |
+| T03_low_bandwidth | ok | avatar | text | text | Ya | avatar→text | accept | 25433 |
+| T04_public_privacy | ok | voice | text | text | Ya | voice→text | accept | 7971 |
+| T05_analytical_reject | ok | text | text | text | Ya | tetap | reject | 33383 |
+| V01_driving_urgent | ok | text | voice | voice | Ya | text→voice | accept | 25461 |
+| V02_urgent_cannot_type | ok | text | voice | voice | Ya | text→voice | accept | 11981 |
+| V03_cooking_low_bw | ok | avatar | voice | voice | Ya | avatar→voice | accept | 29041 |
+| V04_short_question_reject | ok | text | voice | voice | Ya | text→voice | reject | 15226 |
+| V05_private_workout | ok | text | voice | voice | Ya | text→voice | accept | 22919 |
+| A01_interview | ok | text | avatar | avatar | Ya | text→avatar | accept | 36154 |
+| A02_consultation | ok | voice | avatar | avatar | Ya | voice→avatar | accept | 25393 |
+| A03_reflection | ok | text | avatar | avatar | Ya | text→avatar | accept | 25525 |
+| A04_facetime_reject | ok | text | avatar | avatar | Ya | text→avatar | reject | 24390 |
+| A05_roleplay | ok | voice | avatar | avatar | Ya | voice→avatar | accept | 48958 |
+| E01_ambiguous_waiting | ok | text | eksploratif | voice | — | text→voice | reject | 34567 |
+| E02_short_neutral | ok | text | eksploratif | voice | — | text→voice | accept | 21170 |
+| E03_conflict | ok | text | eksploratif | avatar | — | text→avatar | reject | 32552 |
 
 ## Temuan
 
@@ -74,5 +74,5 @@ Catatan: `stored_switching` berasal dari kolom `switching_latency_ms` di `evalua
 | --- | --- |
 | audio_count | 9 |
 | video_count | 4 |
-| fallback_count | 3 |
+| fallback_count | 2 |
 | voice_error_count | 0 |

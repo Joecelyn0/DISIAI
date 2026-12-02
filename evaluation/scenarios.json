@@ -1,8 +1,8 @@
 {
   "meta": {
     "title": "Skenario evaluasi Tahap 5 DISIAI",
-    "version": "1.0",
-    "description": "18 skenario end-to-end untuk menguji ekstraksi konteks, rule engine, switch detection, HITL, dan pencatatan evaluation_log. 15 skenario memiliki expected modality; 3 skenario eksploratif dipakai untuk catatan kualitatif.",
+    "version": "1.1",
+    "description": "18 skenario end-to-end untuk menguji ekstraksi konteks, rule engine, switch detection, HITL, dan pencatatan evaluation_log. 15 skenario memiliki expected modality; 3 skenario eksploratif dipakai untuk catatan kualitatif. Sejak v1.1, skenario tanpa petunjuk situasi eksplisit dilabeli 'unknown' (relabeling, bukan kegagalan).",
     "expected_rule": {
       "text": "teknis/analitis, ruang publik, atau bandwidth rendah",
       "voice": "hands-free atau urgensi tinggi/pertanyaan singkat",
@@ -21,7 +21,7 @@
       "expected_context": {
         "intent": "technical",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "high"
       },
       "decision": "accept",
@@ -38,7 +38,7 @@
       "expected_context": {
         "intent": "technical",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "unknown"
       },
       "decision": "accept",
@@ -55,7 +55,7 @@
       "expected_context": {
         "intent": "quick_question",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "low"
       },
       "decision": "accept",
@@ -89,7 +89,7 @@
       "expected_context": {
         "intent": "technical",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "medium"
       },
       "decision": "reject",
@@ -157,7 +157,7 @@
       "expected_context": {
         "intent": "quick_question",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "unknown"
       },
       "decision": "reject",
@@ -191,7 +191,7 @@
       "expected_context": {
         "intent": "interpersonal",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "high"
       },
       "decision": "accept",
@@ -225,7 +225,7 @@
       "expected_context": {
         "intent": "interpersonal",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "medium"
       },
       "decision": "accept",
@@ -242,7 +242,7 @@
       "expected_context": {
         "intent": "interpersonal",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "high"
       },
       "decision": "reject",
@@ -259,7 +259,7 @@
       "expected_context": {
         "intent": "interpersonal",
         "urgency": "low",
-        "situation": "private",
+        "situation": "unknown",
         "bandwidth": "high"
       },
       "decision": "accept",

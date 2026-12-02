@@ -23,6 +23,9 @@ class Situation(str, Enum):
     PRIVATE = "private"
     PUBLIC = "public"
     HANDS_FREE = "hands_free"
+    # Tidak ada bukti tekstual yang cukup. Sengaja dibedakan dari PRIVATE agar
+    # engine tidak memberi bonus privat tanpa dasar yang bisa diaudit.
+    UNKNOWN = "unknown"
 
 
 class Modality(str, Enum):
@@ -80,32 +83,50 @@ def _initial_scores() -> dict[Modality, float]:
 # "bisa pindah modalitas ke voice?" atau "kasih jawaban pakai suara".
 _MODALITY_REQUEST_PATTERNS: dict[Modality, tuple[str, ...]] = {
     Modality.VOICE: (
-        r"\b(?:pindah(?:kan)?|ganti|ubah|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\bvoice\b",
+        r"\b(?:pindah(?:kan)?|ganti|ubah|pakai|gunakan|pilih|mode|modalitas|via)\b.{0,30}\bvoice\b",
         r"\bvoice\s*(?:saja|aja|ya|dong|nih)\b",
-        r"\b(?:jawab|kirim|sampaikan|beri|kasih)\b.{0,30}\b(?:suara|voice)\b",
+        r"\b(?:jawab|kirim|sampaikan|beri|kasih|balas)\b.{0,30}\b(?:suara|voice)\b",
         r"\b(?:dengar|denger|mendengar)\b.{0,20}\b(?:jawaban|suara)\b",
     ),
     Modality.TEXT: (
-        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\btext\b",
+        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via)\b.{0,30}\btext\b",
         r"\b(?:teks|text)\s*(?:saja|aja|ya|dong|nih)\b",
         r"\b(?:tulis|ketik)\s+(?:jawaban|responsnya|saja)\b",
+        r"\b(?:kirim|balas|jawab|jawablah)\b.{0,30}\b(?:teks|text)\b",
     ),
     Modality.AVATAR: (
-        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via|dengan)\b.{0,30}\bavatar\b",
+        r"\b(?:pindah(?:kan)?|ganti|pakai|gunakan|pilih|mode|modalitas|via)\b.{0,30}\bavatar\b",
         r"\bavatar\s*(?:saja|aja|ya|dong|nih)\b",
     ),
 }
 
-_NEGATED_MODALITY_PATTERN = (
-    r"\b(?:jangan|tidak|tanpa|matikan|nonaktifkan)\b.{0,30}"
-    r"\b(?:suara|voice|teks|text|avatar|video)\b"
-)
-
-_NEGATION_WORDS: dict[Modality, tuple[str, ...]] = {
-    Modality.VOICE: ("suara", "voice"),
-    Modality.TEXT: ("teks", "text"),
-    Modality.AVATAR: ("avatar", "video"),
+# Negasi dihitung per modalitas dan dibatasi satu klausa. Tanpa batas klausa,
+# "jangan pakai suara, tapi pakai avatar" akan salah menandai avatar ikut
+# dinegasikan karena pola greedy menyeberangi koma.
+_NEGATED_MODALITY_PATTERNS: dict[Modality, str] = {
+    Modality.VOICE: (
+        r"\b(?:jangan|tidak|tanpa|matikan|nonaktifkan)\b[^,.;!?]{0,30}?"
+        r"\b(?:suara|voice)\b"
+    ),
+    Modality.TEXT: (
+        r"\b(?:jangan|tidak|tanpa|matikan|nonaktifkan)\b[^,.;!?]{0,30}?"
+        r"\b(?:teks|text)\b"
+    ),
+    Modality.AVATAR: (
+        r"\b(?:jangan|tidak|tanpa|matikan|nonaktifkan)\b[^,.;!?]{0,30}?"
+        r"\b(?:avatar|video)\b"
+    ),
 }
+
+
+def _negated_modalities(text: str) -> set[Modality]:
+    """Return modalities negated in the same clause as the negation word."""
+    lowered = text.lower()
+    return {
+        modality
+        for modality, pattern in _NEGATED_MODALITY_PATTERNS.items()
+        if re.search(pattern, lowered)
+    }
 
 
 def _explicit_modality_request(text: str) -> Modality | None:
@@ -120,13 +141,7 @@ def _explicit_modality_request(text: str) -> Modality | None:
     if not candidates:
         return None
 
-    negated: set[Modality] = set()
-    for match in re.finditer(_NEGATED_MODALITY_PATTERN, lowered):
-        phrase = match.group(0)
-        for modality, words in _NEGATION_WORDS.items():
-            if any(word in phrase for word in words):
-                negated.add(modality)
-
+    negated = _negated_modalities(lowered)
     valid = [(position, modality) for position, modality in candidates if modality not in negated]
     if not valid:
         return None
@@ -139,10 +154,15 @@ def detect_explicit_modality(text: str) -> Modality | None:
     return _explicit_modality_request(text)
 
 
+def _has_any_signal(signals: list[str], prefixes: tuple[str, ...]) -> bool:
+    return any(str(signal).startswith(prefixes) for signal in signals)
+
+
 def recommend(context: DetectedContext, text: str = "") -> Recommendation:
     """Apply the SRS rules and return a recommendation (never auto-switch)."""
     scores = _initial_scores()
     reasons: dict[Modality, list[str]] = {modality: [] for modality in Modality}
+    negated_modalities = _negated_modalities(text)
 
     def add(modality: Modality, weight: float, label: str) -> None:
         scores[modality] += weight
@@ -188,7 +208,13 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         for keyword in ("wawancara", "interview", "konsultasi", "refleksi", "curhat", "tatap muka")
     ):
         add(Modality.AVATAR, 0.90, "kebutuhan simulasi wawancara/konsultasi/refleksi")
-    if context.situation == Situation.PRIVATE:
+    # Bonus privat hanya diberikan jika ada bukti eksplisit (kata kunci di teks
+    # atau jawaban wizard), bukan karena default/tebakan LLM.
+    private_evidence = _has_any_signal(
+        context.signals,
+        ("privat:", "guardrail:situation=private", "explicit:situation=private"),
+    )
+    if context.situation == Situation.PRIVATE and private_evidence:
         add(Modality.AVATAR, 0.20, "konteks privat mendukung tatap muka virtual")
 
     # Direct user request wins over inferred context, but still goes through HITL.
@@ -209,11 +235,23 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         )
 
     order = [Modality.TEXT, Modality.VOICE, Modality.AVATAR]
+    # Modalitas yang dinegasikan dikeluarkan dari kandidat pemenang sebagai
+    # batasan keras, bukan hanya diberi penalti skor.
+    eligible = [modality for modality in order if modality not in negated_modalities]
+    if not eligible:
+        # Semua dinegasikan: tidak ada batasan yang bisa dipenuhi, kembali ke order normal.
+        eligible = order
+
     if explicit_modality is not None:
         # Hard override: permintaan eksplisit tidak boleh kalah oleh akumulasi
         # konteks lain. Eksekusinya tetap menunggu persetujuan pengguna (HITL).
         strongest_other = max(
-            scores[modality] for modality in order if modality != explicit_modality
+            (
+                scores[modality]
+                for modality in eligible
+                if modality != explicit_modality
+            ),
+            default=0.0,
         )
         if scores[explicit_modality] <= strongest_other:
             scores[explicit_modality] = strongest_other + 0.50
@@ -221,7 +259,9 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
                 "permintaan eksplisit mengalahkan konteks lain (hard override)"
             )
 
-    winner = max(order, key=lambda modality: (scores[modality], -order.index(modality)))
+    winner = max(
+        eligible, key=lambda modality: (scores[modality], -order.index(modality))
+    )
     total = sum(scores.values())
     confidence = round(scores[winner] / total, 2) if total > 0 else 0.5
     confidence = min(0.95, max(0.55, confidence)) if scores[winner] > 0 else 0.5
@@ -230,6 +270,12 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         confidence = 0.95
 
     detail = "; ".join(reasons[winner]) if reasons[winner] else "tidak ada sinyal kuat; default Text"
+    if negated_modalities:
+        detail += (
+            "; batasan keras: "
+            + ", ".join(sorted(m.value for m in negated_modalities))
+            + " dinegasikan pengguna"
+        )
     reason = (
         f"Rekomendasi {winner.value.capitalize()}: {detail}. "
         + "Skor: "

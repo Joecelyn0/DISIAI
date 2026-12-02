@@ -34,8 +34,9 @@ Buka `http://localhost:3000/disiai`.
 
 ## Alur inti
 
-1. `POST /recommend` mengekstrak `intent`, `urgency`, `situation`,
-   `historical_preference`, dan `bandwidth`, lalu mengembalikan
+1. `POST /recommend` mengekstrak `intent`, `urgency`, `situation`
+   (`private | public | hands_free | unknown`), `historical_preference`, dan
+   `bandwidth`, lalu mengembalikan
    `recommended_modality`, `reason`, `confidence`, `modality_switch_detected`,
    `from_modality`, dan `to_modality`.
 2. Backend **tidak** menjalankan perpindahan modalitas pada tahap ini.

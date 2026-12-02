@@ -355,7 +355,7 @@ def _latest_detected_context(
     return {
         "intent": Intent.QUICK_QUESTION.value,
         "urgency": Urgency.LOW.value,
-        "situation": Situation.PRIVATE.value,
+        "situation": Situation.UNKNOWN.value,
         "bandwidth": "unknown",
         "historical_preference": None,
         "typing_comfortable": None,

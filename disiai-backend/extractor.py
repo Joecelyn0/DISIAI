@@ -12,23 +12,28 @@ from engine import Bandwidth, DetectedContext, Intent, Modality, Situation, Urge
 from handlers import text_qwen
 
 TECHNICAL_PATTERNS = (
-    r"analisis|analisa|teknis|kode|coding|debug|algoritma|database|query|"
-    r"arsitektur|sistem|laporan|dokumen|panjang|bandingkan|evaluasi|optimasi"
+    r"\banalisis|\banalisa|\bteknis|\bkode|\bcoding|\bdebug|\balgoritma|\bdatabase|\bquery|"
+    r"\barsitektur|\bsistem|\blaporan|\bdokumen|\bpanjang|\bbandingkan|\bevaluasi|\boptimasi"
 )
 INTERPERSONAL_PATTERNS = (
-    r"wawancara|interview|konsultasi|refleksi|reflektif|curhat|tatap muka|"
-    r"simulasi|peran|role.?play|terapi|bimbingan"
+    r"\bwawancara|\binterview|\bkonsultasi|\brefleksi|\breflektif|\bcurhat|\btatap muka|"
+    r"\bsimulasi|\bperan|\brole.?play|\bterapi|\bbimbingan"
 )
-URGENT_PATTERNS = r"segera|mendesak|buruan|cepat|urgent|asap|harus sekarang|langsung saja"
+URGENT_PATTERNS = (
+    r"\bsegera|\bmendesak|\bburuan|\bcepat|\burgent|\basap|"
+    r"\bharus sekarang|\blangsung saja"
+)
 HANDS_FREE_PATTERNS = (
-    r"hands?.?free|sibuk mengetik|menyetir|nyetir|masak|olahraga|sedang jalan|"
-    r"tangan penuh|tidak bisa mengetik|bukan di depan laptop"
+    r"\bhands?.?free|\bsibuk mengetik|\bmenyetir|\bnyetir|\bmasak|\bolahraga|\bsedang jalan|"
+    r"\btangan penuh|\btidak bisa mengetik|\bbukan di depan laptop"
 )
 PUBLIC_PATTERNS = (
-    r"publik|tempat umum|ruang publik|di kantor|di depan (banyak )?orang|"
-    r"banyak orang|orang lain|privasi"
+    r"\bpublik|\btempat umum|\bruang publik|\bdi kantor|\bdi depan (?:banyak )?orang|"
+    r"\bbanyak orang|\borang lain|\bprivasi"
 )
-PRIVATE_PATTERNS = r"privat|pribadi|sendiri|ruang sendiri|tidak ada orang"
+PRIVATE_PATTERNS = (
+    r"\bprivat|\bpribadi|\bsendiri|\bruang sendiri|\btidak ada orang"
+)
 
 
 def _matches(pattern: str, text: str) -> list[str]:
@@ -96,7 +101,8 @@ def _heuristic(text: str, bandwidth: Bandwidth) -> dict[str, Any]:
         situation = Situation.PRIVATE
         signals.extend(f"privat:{word}" for word in private)
     else:
-        situation = Situation.PRIVATE
+        # Tidak ada petunjuk situasi: jangan mengarang "private".
+        situation = Situation.UNKNOWN
 
     return {
         "intent": intent,
@@ -142,10 +148,12 @@ def _apply_guardrails(
         if situation != Situation.PRIVATE:
             signals.append("guardrail:situation=private")
         situation = Situation.PRIVATE
-    elif situation in (Situation.HANDS_FREE, Situation.PUBLIC):
-        # No textual evidence: fall back to the SRS default (private).
-        signals.append("guardrail:situation=private(default)")
-        situation = Situation.PRIVATE
+    elif situation != Situation.UNKNOWN:
+        # Tidak ada bukti tekstual untuk label situasi dari LLM. Jangan
+        # menebak "private" (itu akan memberi bonus avatar tanpa dasar);
+        # tandai unknown agar tetap bisa diaudit.
+        signals.append("guardrail:situation=unknown(no-evidence)")
+        situation = Situation.UNKNOWN
 
     interpersonal = _has_signal(heuristic_signals, "interpersonal:")
     technical = _has_signal(heuristic_signals, "teknis:")
@@ -194,7 +202,9 @@ def _llm_extract(
         "Ekstrak konteks dari pesan pengguna berikut.\n"
         "intent: technical | quick_question | interpersonal\n"
         "urgency: low | medium | high\n"
-        "situation: private | public | hands_free\n"
+        "Gunakan urgency=low jika tidak ada sinyal mendesak atau penundaan.\n"
+        "situation: private | public | hands_free | unknown\n"
+        "Gunakan situation=unknown jika pesan tidak memberi bukti situasi apa pun.\n"
         f"Sinyal jaringan dari perangkat: {bandwidth.value}\n"
         "Balas JSON: {\"intent\": ..., \"urgency\": ..., \"situation\": ..., "
         "\"signals\": [alasan singkat]}\n\n"

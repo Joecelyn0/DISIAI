@@ -80,6 +80,10 @@ Tiga konfigurasi dijalankan dengan backend, model, dan 18 skenario yang sama:
 | B | Heuristik deterministik (`--use-llm false`) | 100% | 100% | 100% | 100% | Referensi rule engine; recommend rata-rata ~1,4 s |
 | C | Qwen 3B + guardrail deterministik (final) | 100% | 100% | 100% | 100% | LLM tetap aktif; sinyal eksplisit menimpa label LLM |
 
+Catatan: angka Run B/C pada tabel ini adalah hasil setelah relabeling
+`situation=unknown` v1.1. Run A dipertahankan sebagai pembanding historis
+sebelum guardrail dan sebelum relabeling.
+
 Run A membuktikan bahwa Qwen 2.5 3B sering mengarang situasi tanpa bukti
 tekstual, misalnya menilai `"Jam berapa rapatnya?"` sebagai `public` dan
 `"Ayo role play sebagai pewawancara..."` sebagai `technical`. Guardrail di
@@ -94,16 +98,49 @@ Dua perbaikan engine juga muncul dari evaluasi ini:
 2. `edge_tts.NoAudioReceived` pernah membuat `/confirm` mengembalikan HTTP 500.
    Kini kegagalan TTS diterjemahkan ke `voice_error`, sehingga jawaban teks dan
    `evaluation_log` tetap tersimpan.
+3. Negasi modalitas dibatasi satu klausa (`[^,.;!?]{0,30}?`), sehingga
+   `"jangan pakai suara, tapi pakai avatar"` tidak lagi menonaktifkan avatar.
+   Modalitas yang dinegasikan juga dikeluarkan dari kandidat pemenang sebagai
+   batasan keras, bukan hanya diberi penalti skor.
 
-Pada Run C, latensi `recommend_client` rata-rata 8.356 ms dengan median
-8.119 ms, sedangkan Run B rata-rata 1.420 ms. Selisih ini adalah biaya ekstraksi
-LLM. Latensi `stored_switching` rata-rata 15.462 ms (median 13.174 ms), sudah
-termasuk generasi jawaban dan media. Tingkat accept 72,2% memang dirancang:
-5 dari 18 skenario adalah uji penolakan HITL.
+Pada run validasi terakhir setelah relabeling, latensi `recommend_client`
+rata-rata 11.964 ms dengan median 11.715 ms, sedangkan Run B (heuristik)
+tetap sekitar 1.420 ms. Selisih ini adalah biaya ekstraksi LLM. Latensi
+`stored_switching` rata-rata 26.426 ms (median 25.447 ms), sudah termasuk
+generasi jawaban dan media. Angka latensi dapat berubah sesuai beban mesin.
+Tingkat accept 72,2% memang dirancang: 5 dari 18 skenario adalah uji
+penolakan HITL.
 
 Tiga skenario `E01`–`E03` tidak masuk akurasi. Hasilnya dicatat sebagai
 temuan kualitatif: kalimat ambigu, pesan netral sangat pendek, dan konflik
 antara ruang publik + curhat + bandwidth rendah.
+
+## Relabeling `situation=unknown` (v1.1)
+
+Sebelumnya engine memakai `private` sebagai default saat tidak ada petunjuk
+situasi. Default itu tidak bisa diaudit dan memberi bonus avatar `+0.20`
+tanpa bukti. Sejak v1.1, `Situation` memiliki nilai `unknown`; bonus privat
+hanya diberikan jika ada sinyal `privat:` atau jawaban wizard
+`explicit:situation=private`.
+
+Sembilan skenario yang tidak memuat petunjuk situasi eksplisit dilabeli ulang
+dari `private` menjadi `unknown`:
+
+`T01_tech_debug`, `T02_report_long`, `T03_low_bandwidth`,
+`T05_analytical_reject`, `V04_short_question_reject`, `A01_interview`,
+`A03_reflection`, `A04_facetime_reject`, `A05_roleplay`.
+
+Ini adalah **perubahan label**, bukan kegagalan model: teks skenario memang
+tidak memberi bukti untuk `private`. Label `private` dipertahankan pada
+`A02_consultation` karena teksnya menyebut `"konsultasi privat"`, sedangkan
+`T04` tetap `public` dan `V01`–`V03`, `V05` tetap `hands_free` karena ada
+petunjuk eksplisit. Metrik akurasi pada tabel di atas dihitung terhadap label
+v1.1.
+
+Prompt ekstraksi juga diberi panduan eksplisit: `urgency=low` jika tidak ada
+sinyal mendesak/penundaan, dan `situation=unknown` jika tidak ada bukti
+situasi. Panduan ini menjaga hasil ekstraksi tetap stabil setelah nilai
+`unknown` ditambahkan ke enum.
 
 ## Ringkasan skenario
 
