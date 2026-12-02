@@ -166,6 +166,12 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         add(Modality.VOICE, 0.65, "urgensi tinggi membutuhkan jawaban cepat")
     if context.intent == Intent.QUICK_QUESTION:
         add(Modality.VOICE, 0.15, "pertanyaan singkat")
+    if context.typing_comfortable is False:
+        add(
+            Modality.VOICE,
+            0.20,
+            "pengguna menyatakan tidak nyaman mengetik, suara lebih ringan",
+        )
     if 0 < len(text) <= 80:
         add(Modality.VOICE, 0.10, "pesan singkat")
 

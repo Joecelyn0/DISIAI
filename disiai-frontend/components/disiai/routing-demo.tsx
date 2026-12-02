@@ -54,6 +54,7 @@ type ContextOverride = {
   intent?: "technical" | "quick_question" | "interpersonal";
   urgency?: "low" | "medium" | "high";
   situation?: "private" | "public" | "hands_free";
+  bandwidth?: "low" | "medium" | "high";
   typing_comfortable?: boolean;
 };
 
@@ -217,37 +218,109 @@ const HISTORY_ITEMS: {
   },
 ];
 
-const PURPOSES = [
-  "Mengerjakan tugas",
-  "Mencari informasi",
-  "Berdiskusi santai",
-];
-const SITUATIONS = [
-  "Bisa mengetik dengan nyaman",
-  "Lebih nyaman berbicara",
-  "Ingin interaksi yang ekspresif",
-];
+type PurposeValue = "technical" | "quick_question" | "interpersonal";
+type SituationValue = "private" | "public" | "hands_free";
+type UrgencyValue = "low" | "medium" | "high";
+type BandwidthValue = "low" | "medium" | "high";
+type TypingValue = "yes" | "no";
 
-const PURPOSE_INTENT: Record<
-  string,
-  NonNullable<ContextOverride["intent"]>
-> = {
-  "Mengerjakan tugas": "technical",
-  "Mencari informasi": "quick_question",
-  "Berdiskusi santai": "interpersonal",
+type WizardOption<T extends string> = { label: string; value: T };
+
+type WizardAnswers = {
+  purpose: PurposeValue;
+  situation: SituationValue;
+  urgency: UrgencyValue;
+  bandwidth: BandwidthValue;
+  typing: TypingValue;
 };
 
-const SITUATION_CONTEXT: Record<string, ContextOverride> = {
-  "Bisa mengetik dengan nyaman": {
-    situation: "private",
-    typing_comfortable: true,
-  },
-  "Lebih nyaman berbicara": { situation: "hands_free" },
-  "Ingin interaksi yang ekspresif": {
-    situation: "private",
-    intent: "interpersonal",
-  },
+// Lima pertanyaan ini sengaja memetakan langsung ke lima variabel konteks
+// yang dipakai engine (intent, situation, urgency, bandwidth, typing comfort).
+const PURPOSE_OPTIONS: WizardOption<PurposeValue>[] = [
+  { label: "Mengerjakan tugas", value: "technical" },
+  { label: "Mencari jawaban cepat", value: "quick_question" },
+  { label: "Berdiskusi atau mengobrol", value: "interpersonal" },
+];
+
+const SITUATION_OPTIONS: WizardOption<SituationValue>[] = [
+  { label: "Sendiri di ruang privat", value: "private" },
+  { label: "Di tempat umum", value: "public" },
+  { label: "Sedang sibuk, tangan tidak bebas", value: "hands_free" },
+];
+
+const URGENCY_OPTIONS: WizardOption<UrgencyValue>[] = [
+  { label: "Santai, tidak terburu-buru", value: "low" },
+  { label: "Cukup mendesak", value: "medium" },
+  { label: "Sangat mendesak", value: "high" },
+];
+
+const BANDWIDTH_OPTIONS: WizardOption<BandwidthValue>[] = [
+  { label: "Lambat atau hemat data", value: "low" },
+  { label: "Sedang", value: "medium" },
+  { label: "Cepat", value: "high" },
+];
+
+const TYPING_OPTIONS: WizardOption<TypingValue>[] = [
+  { label: "Ya, nyaman mengetik", value: "yes" },
+  { label: "Tidak, lebih baik tanpa mengetik", value: "no" },
+];
+
+type WizardQuestion = {
+  hint: string;
+  key: keyof WizardAnswers;
+  legend: string;
+  options: WizardOption<string>[];
 };
+
+const WIZARD_QUESTIONS: WizardQuestion[] = [
+  {
+    hint: "Menentukan jenis bantuan yang paling cocok.",
+    key: "purpose",
+    legend: "Apa yang ingin kamu lakukan?",
+    options: PURPOSE_OPTIONS,
+  },
+  {
+    hint: "Menentukan privasi dan kebebasan tanganmu.",
+    key: "situation",
+    legend: "Bagaimana situasimu sekarang?",
+    options: SITUATION_OPTIONS,
+  },
+  {
+    hint: "Menentukan seberapa cepat respons dibutuhkan.",
+    key: "urgency",
+    legend: "Seberapa mendesak kebutuhanmu?",
+    options: URGENCY_OPTIONS,
+  },
+  {
+    hint: "Menentukan modalitas paling ringan untuk koneksimu.",
+    key: "bandwidth",
+    legend: "Bagaimana koneksi internetmu?",
+    options: BANDWIDTH_OPTIONS,
+  },
+  {
+    hint: "Menentukan apakah teks masih nyaman untukmu.",
+    key: "typing",
+    legend: "Apakah kamu nyaman mengetik?",
+    options: TYPING_OPTIONS,
+  },
+];
+
+const WIZARD_RESULT_STEP = WIZARD_QUESTIONS.length + 1;
+
+const DEFAULT_WIZARD_ANSWERS: WizardAnswers = {
+  bandwidth: "medium",
+  purpose: "technical",
+  situation: "private",
+  typing: "yes",
+  urgency: "low",
+};
+
+function wizardOptionLabel(
+  options: WizardOption<string>[],
+  value: string
+): string {
+  return options.find((option) => option.value === value)?.label ?? value;
+}
 
 const INTENT_META: Record<string, { icon: LucideIcon; label: string }> = {
   interpersonal: { icon: Users, label: "Interpersonal" },
@@ -517,8 +590,8 @@ export function RoutingDemo() {
   const [mobileNav, setMobileNav] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(1);
-  const [purpose, setPurpose] = useState(PURPOSES[0]);
-  const [situation, setSituation] = useState(SITUATIONS[0]);
+  const [wizardAnswers, setWizardAnswers] =
+    useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS);
   const [voiceListening, setVoiceListening] = useState(false);
   const [historyFilter, setHistoryFilter] = useState("Semua");
   const [historyQuery, setHistoryQuery] = useState("");
@@ -759,22 +832,45 @@ export function RoutingDemo() {
     setWizardOpen(true);
   }, []);
 
-  const wizardText = useMemo(
-    () => `${purpose}. Saya ${situation.toLowerCase()}.`,
-    [purpose, situation]
+  const updateWizardAnswer = useCallback(
+    (key: keyof WizardAnswers, value: string) => {
+      setWizardAnswers((current) => ({ ...current, [key]: value }));
+    },
+    []
   );
 
+  const wizardText = useMemo(() => {
+    const purposeLabel = wizardOptionLabel(
+      PURPOSE_OPTIONS,
+      wizardAnswers.purpose
+    );
+    const situationLabel = wizardOptionLabel(
+      SITUATION_OPTIONS,
+      wizardAnswers.situation
+    );
+    const urgencyLabel = wizardOptionLabel(
+      URGENCY_OPTIONS,
+      wizardAnswers.urgency
+    );
+    const bandwidthLabel = wizardOptionLabel(
+      BANDWIDTH_OPTIONS,
+      wizardAnswers.bandwidth
+    );
+    const typingLabel = wizardOptionLabel(TYPING_OPTIONS, wizardAnswers.typing);
+    return `${purposeLabel}. ${situationLabel}. ${urgencyLabel}. Koneksi ${bandwidthLabel.toLowerCase()}. ${typingLabel}.`;
+  }, [wizardAnswers]);
+
   const runWizard = useCallback(() => {
-    setWizardStep(2);
-    const situationContext = SITUATION_CONTEXT[situation] ?? {};
+    setWizardStep(WIZARD_RESULT_STEP);
     const context: ContextOverride = {
-      intent:
-        situationContext.intent ?? PURPOSE_INTENT[purpose] ?? "technical",
-      situation: situationContext.situation ?? "private",
-      urgency: "low",
+      bandwidth: wizardAnswers.bandwidth,
+      intent: wizardAnswers.purpose,
+      situation: wizardAnswers.situation,
+      typing_comfortable: wizardAnswers.typing === "yes",
+      urgency: wizardAnswers.urgency,
     };
     analyze({ modality: "text", text: wizardText, context });
-  }, [analyze, purpose, situation, wizardText]);
+  }, [analyze, wizardAnswers, wizardText]);
 
   const finishWizard = useCallback(() => {
     const modality = modeKey(recommendation?.recommended_modality ?? "text");
@@ -817,6 +913,34 @@ export function RoutingDemo() {
   const IntentIcon = intentMeta?.icon;
   const SituationIcon = situationMeta?.icon;
   const pendingDecision = Boolean(recommendation && !result);
+  const wizardQuestion =
+    wizardStep <= WIZARD_QUESTIONS.length
+      ? WIZARD_QUESTIONS[wizardStep - 1]
+      : null;
+  const wizardProgress =
+    wizardStep >= WIZARD_RESULT_STEP
+      ? 100
+      : Math.round((wizardStep / WIZARD_RESULT_STEP) * 100);
+  const wizardPurposeLabel = wizardOptionLabel(
+    PURPOSE_OPTIONS,
+    wizardAnswers.purpose
+  );
+  const wizardSituationLabel = wizardOptionLabel(
+    SITUATION_OPTIONS,
+    wizardAnswers.situation
+  );
+  const wizardUrgencyLabel = wizardOptionLabel(
+    URGENCY_OPTIONS,
+    wizardAnswers.urgency
+  );
+  const wizardBandwidthLabel = wizardOptionLabel(
+    BANDWIDTH_OPTIONS,
+    wizardAnswers.bandwidth
+  );
+  const wizardTypingLabel = wizardOptionLabel(
+    TYPING_OPTIONS,
+    wizardAnswers.typing
+  );
   const activeMeta =
     MODALITY_META[
       modeKey(
@@ -1836,7 +1960,7 @@ export function RoutingDemo() {
                     <Sparkles size={15} /> Rekomendasi personal
                   </span>
                   <h2>
-                    {wizardStep === 1
+                    {wizardQuestion
                       ? "Ceritakan kebutuhanmu"
                       : recommendationMeta
                         ? `${recommendationMeta.label} paling cocok untukmu`
@@ -1853,47 +1977,40 @@ export function RoutingDemo() {
                 </button>
               </div>
               <div className="disiai-progress">
-                <span style={{ width: wizardStep === 1 ? "50%" : "100%" }} />
+                <span style={{ width: `${wizardProgress}%` }} />
               </div>
 
-              {wizardStep === 1 ? (
+              {wizardQuestion ? (
                 <div className="disiai-wizard-body">
                   <p className="disiai-wizard-intro">
-                    Dua pertanyaan singkat membantu DISIAI menyarankan
-                    pengalaman terbaik.
+                    Pertanyaan {wizardStep} dari {WIZARD_QUESTIONS.length}.{" "}
+                    {wizardQuestion.hint}
                   </p>
                   <fieldset className="disiai-fieldset">
-                    <legend>1. Apa yang ingin kamu lakukan?</legend>
-                    {PURPOSES.map((option) => (
+                    <legend>{wizardQuestion.legend}</legend>
+                    {wizardQuestion.options.map((option) => (
                       <label
-                        className={purpose === option ? "selected" : ""}
-                        key={option}
+                        className={
+                          wizardAnswers[wizardQuestion.key] === option.value
+                            ? "selected"
+                            : ""
+                        }
+                        key={option.value}
                       >
                         <input
-                          checked={purpose === option}
-                          name="purpose"
-                          onChange={() => setPurpose(option)}
+                          checked={
+                            wizardAnswers[wizardQuestion.key] === option.value
+                          }
+                          name={wizardQuestion.key}
+                          onChange={() =>
+                            updateWizardAnswer(
+                              wizardQuestion.key,
+                              option.value
+                            )
+                          }
                           type="radio"
                         />
-                        <span>{option}</span>
-                        <Check size={17} />
-                      </label>
-                    ))}
-                  </fieldset>
-                  <fieldset className="disiai-fieldset">
-                    <legend>2. Bagaimana situasimu sekarang?</legend>
-                    {SITUATIONS.map((option) => (
-                      <label
-                        className={situation === option ? "selected" : ""}
-                        key={option}
-                      >
-                        <input
-                          checked={situation === option}
-                          name="situation"
-                          onChange={() => setSituation(option)}
-                          type="radio"
-                        />
-                        <span>{option}</span>
+                        <span>{option.label}</span>
                         <Check size={17} />
                       </label>
                     ))}
@@ -1944,24 +2061,31 @@ export function RoutingDemo() {
                         <div>
                           <Check size={17} />
                           <span>
-                            <strong>Sesuai tujuanmu</strong>
+                            <strong>Tujuan dan situasi</strong>
                             <small>
-                              {purpose} membutuhkan jawaban yang nyaman.
+                              {wizardPurposeLabel} -{" "}
+                              {wizardSituationLabel.toLowerCase()}.
                             </small>
                           </span>
                         </div>
                         <div>
                           <Check size={17} />
                           <span>
-                            <strong>Nyaman untuk situasimu</strong>
-                            <small>{situation}.</small>
+                            <strong>Kebutuhan respons</strong>
+                            <small>
+                              {wizardUrgencyLabel}, koneksi{" "}
+                              {wizardBandwidthLabel.toLowerCase()},{" "}
+                              {wizardTypingLabel.toLowerCase()}.
+                            </small>
                           </span>
                         </div>
                         <div>
                           <Gauge size={17} />
                           <span>
                             <strong>Keyakinan engine</strong>
-                            <small>{confidence}% berdasarkan konteks.</small>
+                            <small>
+                              {confidence}% berdasarkan 5 jawaban.
+                            </small>
                           </span>
                         </div>
                       </div>
@@ -1975,32 +2099,52 @@ export function RoutingDemo() {
               )}
 
               <div className="disiai-wizard-footer">
-                {wizardStep === 2 ? (
+                {wizardQuestion ? (
+                  wizardStep > 1 ? (
+                    <button
+                      className="disiai-secondary-btn"
+                      onClick={() => setWizardStep((step) => step - 1)}
+                      type="button"
+                    >
+                      <ArrowLeft size={17} /> Kembali
+                    </button>
+                  ) : (
+                    <button
+                      className="disiai-secondary-btn"
+                      onClick={() => setWizardOpen(false)}
+                      type="button"
+                    >
+                      Lewati
+                    </button>
+                  )
+                ) : (
                   <button
                     className="disiai-secondary-btn"
-                    onClick={() => setWizardStep(1)}
+                    onClick={() => setWizardStep(WIZARD_QUESTIONS.length)}
                     type="button"
                   >
                     <ArrowLeft size={17} /> Kembali
                   </button>
-                ) : (
-                  <button
-                    className="disiai-secondary-btn"
-                    onClick={() => setWizardOpen(false)}
-                    type="button"
-                  >
-                    Lewati
-                  </button>
                 )}
-                {wizardStep === 1 ? (
-                  <button
-                    className="disiai-primary-btn"
-                    disabled={busy}
-                    onClick={runWizard}
-                    type="button"
-                  >
-                    Lihat rekomendasi <ArrowRight size={17} />
-                  </button>
+                {wizardQuestion ? (
+                  wizardStep < WIZARD_QUESTIONS.length ? (
+                    <button
+                      className="disiai-primary-btn"
+                      onClick={() => setWizardStep((step) => step + 1)}
+                      type="button"
+                    >
+                      Lanjut <ArrowRight size={17} />
+                    </button>
+                  ) : (
+                    <button
+                      className="disiai-primary-btn"
+                      disabled={busy}
+                      onClick={runWizard}
+                      type="button"
+                    >
+                      Lihat rekomendasi <ArrowRight size={17} />
+                    </button>
+                  )
                 ) : (
                   <button
                     className="disiai-primary-btn"
