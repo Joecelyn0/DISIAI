@@ -20,6 +20,7 @@ from engine import (
     Recommendation,
     Situation,
     Urgency,
+    detect_explicit_modality,
     recommend,
 )
 from extractor import extract_context
@@ -28,10 +29,12 @@ from logger import get_evaluation_logs, log_evaluation
 from memory import (
     build_context_summary,
     get_message,
+    get_messages,
     get_preference,
     init_db,
     record_preference,
     save_message,
+    update_message_metadata,
 )
 
 
@@ -98,6 +101,19 @@ class ConfirmRequest(BaseModel):
     target_modality: Modality | None = None
 
 
+class SwitchRequest(BaseModel):
+    conversation_id: str
+    from_modality: Modality
+    to_modality: Modality
+    source: Literal["button", "prompt"] = "button"
+
+
+class SwitchConfirmRequest(BaseModel):
+    conversation_id: str
+    switch_id: int
+    decision: Literal["accept", "reject"]
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
@@ -161,6 +177,7 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
     from_modality = request.input_modality.value
     to_modality = suggestion.recommended_modality.value
     switch_detected = to_modality != from_modality
+    explicit_modality = detect_explicit_modality(request.text)
 
     message_id = save_message(
         conversation_id=request.conversation_id,
@@ -175,6 +192,9 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
             "modality_switch_detected": switch_detected,
             "from_modality": from_modality,
             "to_modality": to_modality,
+            "explicit_modality": (
+                explicit_modality.value if explicit_modality is not None else None
+            ),
         },
     )
     return {
@@ -186,6 +206,9 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
         "modality_switch_detected": switch_detected,
         "from_modality": from_modality,
         "to_modality": to_modality,
+        "explicit_modality": (
+            explicit_modality.value if explicit_modality is not None else None
+        ),
         "reason": suggestion.reason,
         "confidence": suggestion.confidence,
         "scores": suggestion.scores,
@@ -298,6 +321,150 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
         "answer": answer,
         "media": media,
         "context_summary": context_summary,
+        "evaluation_id": evaluation_id,
+        "switching_latency_ms": latency_ms,
+    }
+
+
+def _latest_detected_context(
+    conversation_id: str, *, exclude_message_id: int | None = None
+) -> dict[str, Any]:
+    """Reuse the most recent detected context when a switch is user-initiated."""
+    for message in reversed(get_messages(conversation_id, limit=30)):
+        if message["id"] == exclude_message_id:
+            continue
+        context = message["metadata"].get("detected_context")
+        if context:
+            return dict(context)
+    return {
+        "intent": Intent.QUICK_QUESTION.value,
+        "urgency": Urgency.LOW.value,
+        "situation": Situation.PRIVATE.value,
+        "bandwidth": "unknown",
+        "historical_preference": None,
+        "typing_comfortable": None,
+        "signals": [],
+    }
+
+
+@app.post("/switch/request")
+def switch_request(request: SwitchRequest) -> dict[str, Any]:
+    """Create a pending modality switch. Nothing changes until /switch/confirm."""
+    if request.from_modality == request.to_modality:
+        return {
+            "conversation_id": request.conversation_id,
+            "switch_id": None,
+            "from_modality": request.from_modality.value,
+            "to_modality": request.to_modality.value,
+            "active_modality": request.from_modality.value,
+            "requires_user_confirmation": False,
+            "reason": "Modalitas tujuan sama dengan modalitas aktif.",
+        }
+
+    requested_at_ms = int(time.time() * 1000)
+    switch_id = save_message(
+        conversation_id=request.conversation_id,
+        role="switch_request",
+        modality=request.from_modality.value,
+        content=(
+            f"Permintaan pindah modalitas "
+            f"{request.from_modality.value} -> {request.to_modality.value}"
+        ),
+        metadata={
+            "kind": "switch_request",
+            "from_modality": request.from_modality.value,
+            "to_modality": request.to_modality.value,
+            "source": request.source,
+            "requested_at_ms": requested_at_ms,
+        },
+    )
+    return {
+        "conversation_id": request.conversation_id,
+        "switch_id": switch_id,
+        "from_modality": request.from_modality.value,
+        "to_modality": request.to_modality.value,
+        "recommended_modality": request.to_modality.value,
+        "active_modality": request.from_modality.value,
+        "reason": (
+            "Kamu meminta pindah dari "
+            f"{request.from_modality.value.capitalize()} ke "
+            f"{request.to_modality.value.capitalize()}. "
+            "Perpindahan baru aktif setelah kamu menyetujui."
+        ),
+        "confidence": 1.0,
+        "requires_user_confirmation": True,
+        "source": request.source,
+    }
+
+
+@app.post("/switch/confirm")
+def switch_confirm(request: SwitchConfirmRequest) -> dict[str, Any]:
+    """Apply or reject a pending modality switch and log the HITL decision."""
+    record = get_message(request.switch_id)
+    if (
+        not record
+        or record["conversation_id"] != request.conversation_id
+        or record["role"] != "switch_request"
+    ):
+        raise HTTPException(status_code=404, detail="Permintaan switch tidak ditemukan")
+
+    metadata = record["metadata"]
+    if metadata.get("kind") != "switch_request":
+        raise HTTPException(status_code=400, detail="Pesan bukan permintaan switch")
+    if metadata.get("decision"):
+        raise HTTPException(status_code=409, detail="Switch ini sudah diputuskan")
+
+    from_modality = Modality(metadata["from_modality"])
+    to_modality = Modality(metadata["to_modality"])
+    accepted = request.decision == "accept"
+    target = to_modality if accepted else from_modality
+
+    context = _latest_detected_context(
+        request.conversation_id, exclude_message_id=request.switch_id
+    )
+    context["signals"] = [
+        *context.get("signals", []),
+        f"switch_source={metadata.get('source', 'button')}",
+        f"explicit:switch_to={to_modality.value}",
+    ]
+
+    if accepted:
+        record_preference(request.conversation_id, target.value)
+
+    requested_at_ms = int(metadata.get("requested_at_ms", time.time() * 1000))
+    latency_ms = int(max(0, time.time() * 1000 - requested_at_ms))
+    evaluation_id = _log_with_connection(
+        conversation_id=request.conversation_id,
+        detected_context=context,
+        recommended_modality=to_modality.value,
+        user_decision=request.decision,
+        switching_latency_ms=latency_ms,
+        target_modality=target.value,
+        reason=(
+            "Permintaan perpindahan modalitas dari pengguna: "
+            f"{from_modality.value} -> {to_modality.value}."
+        ),
+        confidence=1.0,
+        modality_switch_detected=from_modality != to_modality,
+        from_modality=from_modality.value,
+        to_modality=to_modality.value,
+    )
+
+    update_message_metadata(
+        request.switch_id,
+        {
+            **metadata,
+            "decision": request.decision,
+            "decided_at_ms": int(time.time() * 1000),
+        },
+    )
+
+    return {
+        "conversation_id": request.conversation_id,
+        "decision": request.decision,
+        "active_modality": target.value,
+        "from_modality": from_modality.value,
+        "to_modality": to_modality.value,
         "evaluation_id": evaluation_id,
         "switching_latency_ms": latency_ms,
     }

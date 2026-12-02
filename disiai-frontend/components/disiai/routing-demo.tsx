@@ -76,10 +76,29 @@ type RecommendationData = {
   modality_switch_detected: boolean;
   from_modality: string;
   to_modality: string;
+  explicit_modality?: string | null;
   reason: string;
   confidence: number;
   scores?: Record<string, number>;
   requires_user_confirmation: boolean;
+};
+
+type SwitchRequestData = {
+  switch_id: number | null;
+  from_modality: string;
+  to_modality: string;
+  active_modality: string;
+  reason: string;
+  requires_user_confirmation: boolean;
+};
+
+type SwitchConfirmData = {
+  decision: string;
+  active_modality: string;
+  from_modality: string;
+  to_modality: string;
+  evaluation_id: number;
+  switching_latency_ms: number;
 };
 
 type HealthData = {
@@ -584,6 +603,9 @@ export function RoutingDemo() {
   const [recommendation, setRecommendation] =
     useState<RecommendationData | null>(null);
   const [result, setResult] = useState<ConfirmData | null>(null);
+  const [pendingSwitch, setPendingSwitch] =
+    useState<SwitchRequestData | null>(null);
+  const [switchNotice, setSwitchNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [traceStep, setTraceStep] = useState(0);
@@ -675,6 +697,9 @@ export function RoutingDemo() {
         setRecommendation(null);
         setResult(null);
       }
+      // Permintaan switch yang belum dikonfirmasi juga tidak dieksekusi.
+      setPendingSwitch(null);
+      setSwitchNotice(null);
       const payloadModality = override?.modality ?? inputModality;
       setMessages((current) => [
         ...current,
@@ -735,6 +760,9 @@ export function RoutingDemo() {
           message_id: recommendation.message_id,
         });
         setResult(data);
+        // Setelah HITL disetujui, dock langsung mengikuti modalitas aktif.
+        setInputModality(modeKey(data.active_modality));
+        setSwitchNotice(null);
         setMessages((current) => [
           ...current,
           {
@@ -759,6 +787,8 @@ export function RoutingDemo() {
     setMessages([]);
     setRecommendation(null);
     setResult(null);
+    setPendingSwitch(null);
+    setSwitchNotice(null);
     setError(null);
     setTraceStep(0);
     setVoiceListening(false);
@@ -788,14 +818,81 @@ export function RoutingDemo() {
     setTraceStep(0);
   }, []);
 
-  const changeModality = useCallback((modality: ModalityId) => {
-    setInputModality(modality);
-    setRecommendation(null);
-    setResult(null);
-    setError(null);
-    setTraceStep(0);
-    setVoiceListening(false);
-  }, []);
+  const changeModality = useCallback(
+    async (modality: ModalityId) => {
+      if (modality === inputModality || busy) {
+        return;
+      }
+      // Rekomendasi yang belum diputuskan dibatalkan, bukan dieksekusi.
+      setRecommendation(null);
+      setError(null);
+      setSwitchNotice(null);
+      setTraceStep(0);
+      setVoiceListening(false);
+      setBusy(true);
+      try {
+        const data = await postJson<SwitchRequestData>(
+          "/api/disiai/switch/request",
+          {
+            conversation_id: getConversationId(),
+            from_modality: inputModality,
+            source: "button",
+            to_modality: modality,
+          }
+        );
+        if (data.requires_user_confirmation && data.switch_id) {
+          setPendingSwitch(data);
+          setTraceStep(4);
+        } else {
+          setPendingSwitch(null);
+          setInputModality(modeKey(data.active_modality));
+        }
+      } catch (cause) {
+        setError(
+          cause instanceof Error ? cause.message : "Permintaan switch gagal"
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, getConversationId, inputModality]
+  );
+
+  const decideSwitch = useCallback(
+    async (decision: "accept" | "reject") => {
+      if (!pendingSwitch?.switch_id || busy) {
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        const data = await postJson<SwitchConfirmData>(
+          "/api/disiai/switch/confirm",
+          {
+            conversation_id: getConversationId(),
+            decision,
+            switch_id: pendingSwitch.switch_id,
+          }
+        );
+        const finalMode = modeKey(data.active_modality);
+        setInputModality(finalMode);
+        setPendingSwitch(null);
+        setTraceStep(0);
+        setSwitchNotice(
+          decision === "accept"
+            ? `Mode aktif: ${MODALITY_META[finalMode].label}. Perpindahan tercatat di evaluation_log (${data.switching_latency_ms} ms).`
+            : `Perpindahan dibatalkan. Tetap di ${MODALITY_META[finalMode].label}.`
+        );
+      } catch (cause) {
+        setError(
+          cause instanceof Error ? cause.message : "Konfirmasi switch gagal"
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, getConversationId, pendingSwitch]
+  );
 
   const handleExampleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -885,6 +982,13 @@ export function RoutingDemo() {
     ? MODALITY_META[modeKey(recommendation.recommended_modality)]
     : null;
   const RecommendationIcon = recommendationMeta?.icon;
+  const pendingSwitchMeta = pendingSwitch
+    ? MODALITY_META[modeKey(pendingSwitch.to_modality)]
+    : null;
+  const PendingSwitchIcon = pendingSwitchMeta?.icon;
+  const pendingSwitchFromMeta = pendingSwitch
+    ? MODALITY_META[modeKey(pendingSwitch.from_modality)]
+    : null;
   const reason = recommendation
     ? (recommendation.reason.split("Skor:")[0] ?? recommendation.reason).trim()
     : "";
@@ -1402,6 +1506,67 @@ export function RoutingDemo() {
                 </div>
               ) : null}
 
+              {pendingSwitch && pendingSwitchMeta && PendingSwitchIcon ? (
+                <div className="disiai-recommendation disiai-switch-card">
+                  <div className="disiai-result-hero">
+                    <span
+                      className={cn(
+                        "disiai-mode-icon",
+                        pendingSwitchMeta.tone
+                      )}
+                    >
+                      <PendingSwitchIcon size={26} />
+                    </span>
+                    <div>
+                      <div className="disiai-switch-route">
+                        <ModePill mode={pendingSwitch.from_modality} />
+                        <ArrowRight size={15} />
+                        <ModePill mode={pendingSwitch.to_modality} />
+                      </div>
+                      <h3>Pindah ke {pendingSwitchMeta.label}?</h3>
+                      <p>{pendingSwitch.reason}</p>
+                    </div>
+                  </div>
+
+                  <div className="disiai-rec-meta">
+                    <span>
+                      <ShieldCheck size={15} /> Butuh persetujuan
+                    </span>
+                    <span>
+                      <MessageCircle size={15} />{" "}
+                      {pendingSwitchFromMeta?.label ?? "Mode saat ini"} →{" "}
+                      {pendingSwitchMeta.label}
+                    </span>
+                  </div>
+
+                  <div className="disiai-rec-actions">
+                    <button
+                      className="disiai-secondary-btn"
+                      disabled={busy}
+                      onClick={() => decideSwitch("reject")}
+                      type="button"
+                    >
+                      Batal, tetap di{" "}
+                      {pendingSwitchFromMeta?.label ?? "mode ini"}
+                    </button>
+                    <button
+                      className="disiai-primary-btn"
+                      disabled={busy}
+                      onClick={() => decideSwitch("accept")}
+                      type="button"
+                    >
+                      Setuju & pindah ke {pendingSwitchMeta.label}
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+
+                  <p className="disiai-result-note">
+                    Mode baru aktif setelah kamu menyetujui. Keputusan dan
+                    latensi dicatat di evaluation_log.
+                  </p>
+                </div>
+              ) : null}
+
               {recommendation && recommendationMeta && RecommendationIcon ? (
                 <div className="disiai-recommendation">
                   <div className="disiai-result-hero">
@@ -1436,8 +1601,23 @@ export function RoutingDemo() {
                         ? `Switch ${recommendation.from_modality} -> ${recommendation.to_modality}`
                         : "Tetap di modalitas saat ini"}
                     </span>
+                    {recommendation.explicit_modality ? (
+                      <span className="disiai-switch-chip detected">
+                        <WandSparkles size={15} /> Permintaan eksplisit:{" "}
+                        {
+                          MODALITY_META[
+                            modeKey(recommendation.explicit_modality)
+                          ].label
+                        }
+                      </span>
+                    ) : null}
                     <span>
-                      <ShieldCheck size={15} /> Butuh persetujuan
+                      <ShieldCheck size={15} />{" "}
+                      {result
+                        ? result.decision === "accept"
+                          ? "Disetujui"
+                          : "Ditolak"
+                        : "Butuh persetujuan"}
                     </span>
                   </div>
 
@@ -1603,9 +1783,13 @@ export function RoutingDemo() {
                   const Icon = meta.icon;
                   return (
                     <button
+                      aria-pressed={inputModality === modality}
                       className={inputModality === modality ? "active" : ""}
+                      disabled={busy}
                       key={modality}
-                      onClick={() => changeModality(modality)}
+                      onClick={() => {
+                        changeModality(modality).catch(() => undefined);
+                      }}
                       type="button"
                     >
                       <Icon size={14} /> {meta.label}
@@ -1648,6 +1832,17 @@ export function RoutingDemo() {
                 <p className="disiai-dock-note">
                   Rekomendasi sebelumnya belum diputuskan. Mengirim pesan baru
                   akan membatalkannya; perpindahan tidak dieksekusi.
+                </p>
+              ) : null}
+              {pendingSwitch ? (
+                <p className="disiai-dock-note">
+                  Menunggu keputusanmu: pindah ke {pendingSwitchMeta?.label}.
+                  Mengirim pesan baru akan membatalkan permintaan ini.
+                </p>
+              ) : null}
+              {switchNotice ? (
+                <p className="disiai-dock-note disiai-dock-notice">
+                  <CheckCircle2 size={13} /> {switchNotice}
                 </p>
               ) : null}
             </div>
@@ -1838,7 +2033,6 @@ export function RoutingDemo() {
                 ) : null}
 
                 {settingsTab === "engine" ? (
-                  <>
                 <section className="disiai-settings-section">
                   <h2>Engine & koneksi</h2>
                   <p>Status diambil dari endpoint /health.</p>
@@ -1882,7 +2076,6 @@ export function RoutingDemo() {
                     <ShieldCheck size={17} />
                   </div>
                 </section>
-                  </>
                 ) : null}
 
                 {settingsTab === "tentang" ? (

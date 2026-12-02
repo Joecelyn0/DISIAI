@@ -134,6 +134,11 @@ def _explicit_modality_request(text: str) -> Modality | None:
     return max(valid)[1]
 
 
+def detect_explicit_modality(text: str) -> Modality | None:
+    """Public wrapper for the explicit modality request detector."""
+    return _explicit_modality_request(text)
+
+
 def recommend(context: DetectedContext, text: str = "") -> Recommendation:
     """Apply the SRS rules and return a recommendation (never auto-switch)."""
     scores = _initial_scores()
@@ -204,10 +209,25 @@ def recommend(context: DetectedContext, text: str = "") -> Recommendation:
         )
 
     order = [Modality.TEXT, Modality.VOICE, Modality.AVATAR]
+    if explicit_modality is not None:
+        # Hard override: permintaan eksplisit tidak boleh kalah oleh akumulasi
+        # konteks lain. Eksekusinya tetap menunggu persetujuan pengguna (HITL).
+        strongest_other = max(
+            scores[modality] for modality in order if modality != explicit_modality
+        )
+        if scores[explicit_modality] <= strongest_other:
+            scores[explicit_modality] = strongest_other + 0.50
+            reasons[explicit_modality].append(
+                "permintaan eksplisit mengalahkan konteks lain (hard override)"
+            )
+
     winner = max(order, key=lambda modality: (scores[modality], -order.index(modality)))
     total = sum(scores.values())
     confidence = round(scores[winner] / total, 2) if total > 0 else 0.5
     confidence = min(0.95, max(0.55, confidence)) if scores[winner] > 0 else 0.5
+    if explicit_modality is not None:
+        # Permintaan langsung adalah sinyal paling pasti, bukan hasil inferensi.
+        confidence = 0.95
 
     detail = "; ".join(reasons[winner]) if reasons[winner] else "tidak ada sinyal kuat; default Text"
     reason = (

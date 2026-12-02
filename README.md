@@ -41,7 +41,11 @@ Buka `http://localhost:3000/disiai`.
 2. Backend **tidak** menjalankan perpindahan modalitas pada tahap ini.
 3. `POST /confirm` dengan `accept` atau `reject` baru mengeksekusi dispatch
    handler dan menulis `evaluation_log`.
-4. `GET /evaluations` dipakai runner Tahap 5 untuk mengambil
+4. Di tengah percakapan, tombol mode memanggil `POST /switch/request`; mode baru
+   belum aktif sampai `POST /switch/confirm` menerima `accept`. Permintaan
+   eksplisit di prompt (mis. "pindah ke voice") memakai hard override sehingga
+   rekomendasi mengikuti permintaan user, tetapi eksekusinya tetap lewat HITL.
+5. `GET /evaluations` dipakai runner Tahap 5 untuk mengambil
    `switching_latency_ms` dan keputusan user.
 
 Diagram mekanisme switch dan alur sistem: `DIAGRAMS.md` (sumber Mermaid) dan

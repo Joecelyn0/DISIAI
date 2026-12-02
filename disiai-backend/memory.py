@@ -104,6 +104,15 @@ def save_message(
         )
 
 
+def update_message_metadata(message_id: int, metadata: dict[str, Any]) -> None:
+    with db.get_connection() as connection:
+        connection.execute(
+            "UPDATE messages SET metadata = ? WHERE id = ?",
+            (json.dumps(metadata, ensure_ascii=False), message_id),
+        )
+        connection.commit()
+
+
 def get_message(message_id: int) -> dict[str, Any] | None:
     with db.get_connection() as connection:
         row = connection.execute(
@@ -120,7 +129,8 @@ def get_messages(conversation_id: str, limit: int = 20) -> list[dict[str, Any]]:
     with db.get_connection() as connection:
         rows = connection.execute(
             """
-            SELECT * FROM messages WHERE conversation_id = ?
+            SELECT * FROM messages
+            WHERE conversation_id = ? AND role != 'switch_request'
             ORDER BY id DESC LIMIT ?
             """,
             (conversation_id, limit),

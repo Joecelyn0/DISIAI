@@ -81,6 +81,8 @@ SQLite (mode offline). Cek aktifnya lewat `GET /health` → `database_backend`.
 | POST | `/context/extract` | 4 parameter konteks implisit |
 | POST | `/recommend` | rekomendasi + identifikasi perpindahan modalitas (belum eksekusi) |
 | POST | `/confirm` | `accept`/`reject`, ringkasan konteks, dispatch handler, evaluation log |
+| POST | `/switch/request` | menyimpan permintaan pindah mode dari tombol chat (belum eksekusi) |
+| POST | `/switch/confirm` | `accept`/`reject` untuk permintaan pindah mode + evaluation log |
 | POST | `/voice/transcribe` | audio → transkrip via Faster-Whisper |
 | GET | `/media/...` | audio/video hasil handler |
 | GET | `/evaluations` | log evaluasi untuk analisis latensi |
@@ -99,6 +101,8 @@ Next.js memanggil backend lewat proxy same-origin:
 
 - `/api/disiai/recommend`
 - `/api/disiai/confirm`
+- `/api/disiai/switch/request`
+- `/api/disiai/switch/confirm`
 - `/api/disiai/health`
 - `/api/disiai/media/[...path]`
 
