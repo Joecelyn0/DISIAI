@@ -1,7 +1,7 @@
 {
   "analysis": {
     "run": {
-      "timestamp_utc": "2026-12-01T07:55:28+00:00",
+      "timestamp_utc": "2026-12-02T02:17:07+00:00",
       "base_url": "http://127.0.0.1:8000",
       "use_llm": "server",
       "scenario_count": 18,
@@ -79,33 +79,33 @@
     "latency_ms": {
       "recommend_client": {
         "count": 18,
-        "min": 5255,
-        "mean": 8356.3,
-        "median": 8119.0,
-        "p95": 10512.8,
-        "max": 14286
+        "min": 7275,
+        "mean": 10854.8,
+        "median": 9676.5,
+        "p95": 16886.7,
+        "max": 23651
       },
       "confirm_client": {
         "count": 18,
-        "min": 7212,
-        "mean": 14580.8,
-        "median": 12784.0,
-        "p95": 33178.9,
-        "max": 34799
+        "min": 9888,
+        "mean": 19726.3,
+        "median": 19145.5,
+        "p95": 34029.3,
+        "max": 34507
       },
       "stored_switching": {
         "count": 18,
-        "min": 7341,
-        "mean": 15461.8,
-        "median": 13174.0,
-        "p95": 33915.6,
-        "max": 37982
+        "min": 10620,
+        "mean": 20180.7,
+        "median": 19705.5,
+        "p95": 34430.6,
+        "max": 34842
       }
     },
     "media": {
       "audio_count": 9,
       "video_count": 4,
-      "fallback_count": 2,
+      "fallback_count": 3,
       "voice_error_count": 0
     },
     "findings": [
@@ -121,7 +121,7 @@
       "category": "text",
       "name": "Debug kode Python",
       "note": "Sinyal teknis kuat; bandwidth tinggi tidak boleh mengalahkan teks.",
-      "conversation_id": "eval-d6f0b23f-T01_tech_debug",
+      "conversation_id": "eval-37ff89d9-T01_tech_debug",
       "text": "Tolong analisis kode Python ini dan jelaskan error-nya",
       "input_modality": "text",
       "bandwidth": "high",
@@ -140,6 +140,7 @@
         "situation": "private",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:Sinyal jaringan tinggi"
         ]
@@ -167,7 +168,7 @@
       "decision": "accept",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Untuk membantu Anda, saya membutuhkan kode Python yang ingin Anda analisis. Mohon berikan kode tersebut agar saya bisa membantu memahami error-nya.",
+      "answer_preview": "Untuk dapat membantu Anda, Anda perlu memberikan kode Python yang ingin Anda analisis. Tanpa kode, saya tidak dapat mengevaluasi atau mengeksplorasi masalah yang mungkin ada.",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -175,13 +176,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 7899,
-        "confirm_client": 7344,
-        "stored_switching": 7844
+        "recommend_client": 23651,
+        "confirm_client": 12206,
+        "stored_switching": 12501
       },
       "evaluation_log": {
-        "id": 67,
-        "timestamp": "2026-12-01T07:48:39.124+00:00",
+        "id": 132,
+        "timestamp": "2026-12-02T02:08:26.317+00:00",
         "user_decision": "accept",
         "recommended_modality": "text",
         "target_modality": "text",
@@ -196,7 +197,7 @@
       "category": "text",
       "name": "Laporan analitis panjang",
       "note": "Pesan panjang dan analitis; input voice sengaja dipakai untuk memicu switch voice→text.",
-      "conversation_id": "eval-d6f0b23f-T02_report_long",
+      "conversation_id": "eval-37ff89d9-T02_report_long",
       "text": "Tolong susun dan bandingkan arsitektur sistem lama dengan sistem baru, lalu evaluasi kekuatan dan kelemahan masing-masing dalam tabel. Saya ingin laporan ini bisa dibaca ulang, diedit, dan dipakai sebagai dokumen pendukung presentasi penelitian. Sertakan juga ringkasan teknis yang rapi di bagian akhir agar mudah ditinjang oleh dosen pembimbing.",
       "input_modality": "voice",
       "bandwidth": "unknown",
@@ -215,6 +216,7 @@
         "situation": "private",
         "bandwidth": "unknown",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:Tugas berkaitan dengan arsitektur sistem baru dan lama",
           "llm:Perlu dibuat laporan yang dapat dibaca ulang dan diedit",
@@ -245,7 +247,7 @@
       "decision": "accept",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Untuk membuat laporan yang Anda minta, saya membutuhkan lebih banyak detail tentang arsitektur sistem lama dan sistem baru yang ingin dibandingkan. Tanpa informasi tersebut, saya tidak dapat menghasilkan laporan yang relevan dan bermanfaat.…",
+      "answer_preview": "Untuk membantu Anda dalam membuat laporan ini, saya membutuhkan lebih banyak detail. Apakah ada sistem lama dan sistem baru yang ingin Anda bandingkan? Sebagai contoh, sistem lama mungkin bisa merujuk pada sistem tradisional atau sistem yan…",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -253,13 +255,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 14286,
-        "confirm_client": 15693,
-        "stored_switching": 16829
+        "recommend_client": 15693,
+        "confirm_client": 20200,
+        "stored_switching": 20300
       },
       "evaluation_log": {
-        "id": 68,
-        "timestamp": "2026-12-01T07:49:09.476+00:00",
+        "id": 133,
+        "timestamp": "2026-12-02T02:09:02.556+00:00",
         "user_decision": "accept",
         "recommended_modality": "text",
         "target_modality": "text",
@@ -274,7 +276,7 @@
       "category": "text",
       "name": "Bandwidth rendah",
       "note": "Bandwidth rendah mengutamakan teks meski pertanyaannya singkat.",
-      "conversation_id": "eval-d6f0b23f-T03_low_bandwidth",
+      "conversation_id": "eval-37ff89d9-T03_low_bandwidth",
       "text": "Jelaskan singkat perbedaan HTTP dan HTTPS",
       "input_modality": "avatar",
       "bandwidth": "low",
@@ -293,6 +295,7 @@
         "situation": "private",
         "bandwidth": "low",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:low jaringan",
           "guardrail:situation=private(default)",
@@ -322,7 +325,7 @@
       "decision": "accept",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "HTTP (Hypertext Transfer Protocol) adalah protokol dasar untuk mengirim dan menerima dokumen teks seperti HTML dari server ke browser. Sementara itu, HTTPS (Hypertext Transfer Protocol Secure) adalah varian dari HTTP yang ditambahkan fitur …",
+      "answer_preview": "HTTP (Hypertext Transfer Protocol) adalah protokol yang digunakan untuk mengirim dan menerima data dari browser ke server web. Sementara itu, HTTPS (Hypertext Transfer Protocol Secure) adalah varian dari HTTP yang menggunakan enkripsi untuk…",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -330,13 +333,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 7761,
-        "confirm_client": 15341,
-        "stored_switching": 15641
+        "recommend_client": 10141,
+        "confirm_client": 22306,
+        "stored_switching": 22693
       },
       "evaluation_log": {
-        "id": 69,
-        "timestamp": "2026-12-01T07:49:32.939+00:00",
+        "id": 134,
+        "timestamp": "2026-12-02T02:09:35.386+00:00",
         "user_decision": "accept",
         "recommended_modality": "text",
         "target_modality": "text",
@@ -351,7 +354,7 @@
       "category": "text",
       "name": "Ruang publik butuh privasi",
       "note": "Ruang publik menekan avatar/suara demi privasi.",
-      "conversation_id": "eval-d6f0b23f-T04_public_privacy",
+      "conversation_id": "eval-37ff89d9-T04_public_privacy",
       "text": "Saya sedang di depan banyak orang, jangan tampilkan suara",
       "input_modality": "voice",
       "bandwidth": "high",
@@ -370,6 +373,7 @@
         "situation": "public",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan tinggi"
         ]
@@ -397,7 +401,7 @@
       "decision": "accept",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, saya akan menghindari penggunaan suara dalam percakapan ini. Bagaimana saya bisa membantu Anda?",
+      "answer_preview": "Tentu saja, saya akan menghindari penggunaan suara dalam percakapan ini untuk menghindari gangguan. Bagaimana saya bisa membantu Anda hari ini?",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -405,13 +409,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 7560,
-        "confirm_client": 7212,
-        "stored_switching": 7341
+        "recommend_client": 9224,
+        "confirm_client": 9888,
+        "stored_switching": 10620
       },
       "evaluation_log": {
-        "id": 70,
-        "timestamp": "2026-12-01T07:49:47.912+00:00",
+        "id": 135,
+        "timestamp": "2026-12-02T02:09:54.777+00:00",
         "user_decision": "accept",
         "recommended_modality": "text",
         "target_modality": "text",
@@ -426,7 +430,7 @@
       "category": "text",
       "name": "Analisis dengan penolakan HITL",
       "note": "Uji bahwa reject tidak mengeksekusi switch dan tetap mencatat evaluation_log.",
-      "conversation_id": "eval-d6f0b23f-T05_analytical_reject",
+      "conversation_id": "eval-37ff89d9-T05_analytical_reject",
       "text": "Bandingkan arsitektur sistem lama dan baru, lalu buat tabel evaluasinya",
       "input_modality": "text",
       "bandwidth": "medium",
@@ -445,6 +449,7 @@
         "situation": "private",
         "bandwidth": "medium",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:Sinyal jaringan medium",
           "guardrail:situation=private(default)"
@@ -481,13 +486,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 8166,
-        "confirm_client": 32893,
-        "stored_switching": 33198
+        "recommend_client": 12269,
+        "confirm_client": 32430,
+        "stored_switching": 32819
       },
       "evaluation_log": {
-        "id": 71,
-        "timestamp": "2026-12-01T07:50:30.243+00:00",
+        "id": 136,
+        "timestamp": "2026-12-02T02:10:39.775+00:00",
         "user_decision": "reject",
         "recommended_modality": "text",
         "target_modality": "text",
@@ -502,7 +507,7 @@
       "category": "voice",
       "name": "Menyetir dan mendesak",
       "note": "Skenario kanonik hands-free + urgensi tinggi.",
-      "conversation_id": "eval-d6f0b23f-V01_driving_urgent",
+      "conversation_id": "eval-37ff89d9-V01_driving_urgent",
       "text": "Sibuk menyetir, segera jawab singkat",
       "input_modality": "text",
       "bandwidth": "medium",
@@ -521,6 +526,7 @@
         "situation": "hands_free",
         "bandwidth": "medium",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan medium",
           "guardrail:situation=hands_free"
@@ -549,7 +555,7 @@
       "decision": "accept",
       "active_modality": "voice",
       "decision_honored": true,
-      "answer_preview": "Saya sedang sibuk menyetir, jawaban singkat tidak dapat saya lakukan saat ini.",
+      "answer_preview": "Saya sedang menunggu percakapan berikutnya.",
       "media": {
         "has_audio": true,
         "has_video": false,
@@ -557,13 +563,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 7786,
-        "confirm_client": 10227,
-        "stored_switching": 10707
+        "recommend_client": 8385,
+        "confirm_client": 11975,
+        "stored_switching": 12270
       },
       "evaluation_log": {
-        "id": 72,
-        "timestamp": "2026-12-01T07:50:48.625+00:00",
+        "id": 137,
+        "timestamp": "2026-12-02T02:11:00.385+00:00",
         "user_decision": "accept",
         "recommended_modality": "voice",
         "target_modality": "voice",
@@ -578,7 +584,7 @@
       "category": "voice",
       "name": "Mendesak dan tangan penuh di kantor",
       "note": "Konflik kantor/publik vs hands-free; prioritas hands-free + urgent.",
-      "conversation_id": "eval-d6f0b23f-V02_urgent_cannot_type",
+      "conversation_id": "eval-37ff89d9-V02_urgent_cannot_type",
       "text": "Harus sekarang juga, saya di kantor dan tidak bisa mengetik",
       "input_modality": "text",
       "bandwidth": "high",
@@ -597,6 +603,7 @@
         "situation": "hands_free",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan tinggi",
           "guardrail:situation=hands_free"
@@ -625,7 +632,7 @@
       "decision": "accept",
       "active_modality": "voice",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, saya bisa membantu Anda secara verbal. Ada yang bisa saya bantu?",
+      "answer_preview": "Tentu, saya bisa membantu Anda dengan cara lain. Apa topik atau tugas penting yang perlu Anda selesaikan saat ini?",
       "media": {
         "has_audio": true,
         "has_video": false,
@@ -633,13 +640,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 8855,
-        "confirm_client": 7713,
-        "stored_switching": 8655
+        "recommend_client": 9234,
+        "confirm_client": 14115,
+        "stored_switching": 14498
       },
       "evaluation_log": {
-        "id": 73,
-        "timestamp": "2026-12-01T07:51:05.565+00:00",
+        "id": 138,
+        "timestamp": "2026-12-02T02:11:24.186+00:00",
         "user_decision": "accept",
         "recommended_modality": "voice",
         "target_modality": "voice",
@@ -654,7 +661,7 @@
       "category": "voice",
       "name": "Masak dengan bandwidth rendah",
       "note": "Hands-free harus menang atas bandwidth rendah.",
-      "conversation_id": "eval-d6f0b23f-V03_cooking_low_bw",
+      "conversation_id": "eval-37ff89d9-V03_cooking_low_bw",
       "text": "Tangan penuh sedang masak, tolong bantu jawab",
       "input_modality": "avatar",
       "bandwidth": "low",
@@ -673,6 +680,7 @@
         "situation": "hands_free",
         "bandwidth": "low",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan rendah",
           "guardrail:situation=hands_free",
@@ -702,7 +710,7 @@
       "decision": "accept",
       "active_modality": "voice",
       "decision_honored": true,
-      "answer_preview": "Maaf, tampaknya terjadi kesalahan dalam pesan Anda. Apakah Anda meminta bantuan dalam memasak atau ada topik tertentu yang ingin dibahas? Silakan berikan detail lebih lanjut agar saya dapat membantu Anda dengan lebih baik.",
+      "answer_preview": "Tentu saja, saya bisa membantu menjawab pertanyaan atau memproses tugas yang berkaitan dengan masakan. Apa pertanyaan atau tugas spesifik yang Anda butuhkan bantuan untuk?",
       "media": {
         "has_audio": true,
         "has_video": false,
@@ -710,13 +718,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 9847,
-        "confirm_client": 19582,
-        "stored_switching": 21217
+        "recommend_client": 9248,
+        "confirm_client": 18091,
+        "stored_switching": 18380
       },
       "evaluation_log": {
-        "id": 74,
-        "timestamp": "2026-12-01T07:51:36.788+00:00",
+        "id": 139,
+        "timestamp": "2026-12-02T02:11:51.816+00:00",
         "user_decision": "accept",
         "recommended_modality": "voice",
         "target_modality": "voice",
@@ -731,7 +739,7 @@
       "category": "voice",
       "name": "Pertanyaan singkat dengan penolakan",
       "note": "Uji HITL: user boleh tetap di teks meski engine menyarankan voice.",
-      "conversation_id": "eval-d6f0b23f-V04_short_question_reject",
+      "conversation_id": "eval-37ff89d9-V04_short_question_reject",
       "text": "Jam berapa rapatnya?",
       "input_modality": "text",
       "bandwidth": "unknown",
@@ -750,6 +758,7 @@
         "situation": "private",
         "bandwidth": "unknown",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm",
           "guardrail:situation=private(default)"
@@ -778,7 +787,7 @@
       "decision": "reject",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Mohon maaf, saya tidak memiliki informasi tentang jadwal rapat. Konteks percakapan terakhir saya tidak mencakup informasi tentang jadwal rapat. Bagaimana saya bisa membantu Anda?",
+      "answer_preview": "Mohon maaf, saya tidak memiliki informasi tentang waktu rapat dalam riwayat percakapan ini. Anda mungkin perlu memberikan informasi lebih lanjut atau konteks tentang rapat yang Anda maksud.",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -786,13 +795,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 5984,
-        "confirm_client": 7419,
-        "stored_switching": 7827
+        "recommend_client": 8067,
+        "confirm_client": 10597,
+        "stored_switching": 11415
       },
       "evaluation_log": {
-        "id": 75,
-        "timestamp": "2026-12-01T07:51:50.587+00:00",
+        "id": 140,
+        "timestamp": "2026-12-02T02:12:10.873+00:00",
         "user_decision": "reject",
         "recommended_modality": "voice",
         "target_modality": "text",
@@ -807,7 +816,7 @@
       "category": "voice",
       "name": "Olahraga di ruang privat",
       "note": "Bandwidth tinggi dan privat tidak boleh mengalahkan hands-free.",
-      "conversation_id": "eval-d6f0b23f-V05_private_workout",
+      "conversation_id": "eval-37ff89d9-V05_private_workout",
       "text": "Sedang olahraga, tidak bisa mengetik, tapi ini privat",
       "input_modality": "text",
       "bandwidth": "high",
@@ -826,6 +835,7 @@
         "situation": "hands_free",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:Sinyal jaringan tinggi",
           "guardrail:situation=hands_free",
@@ -855,7 +865,7 @@
       "decision": "accept",
       "active_modality": "voice",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, saya siap membantu Anda. Bagaimana saya bisa membantu Anda dalam olahraga saat ini jika Anda tidak bisa mengetik?",
+      "answer_preview": "Tentu saja, saya siap membantu Anda. Bagaimana saya bisa membantu Anda dalam olahraga tanpa harus mengetik?",
       "media": {
         "has_audio": true,
         "has_video": false,
@@ -863,13 +873,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 9176,
-        "confirm_client": 16181,
-        "stored_switching": 18045
+        "recommend_client": 13057,
+        "confirm_client": 13160,
+        "stored_switching": 13272
       },
       "evaluation_log": {
-        "id": 76,
-        "timestamp": "2026-12-01T07:52:16.376+00:00",
+        "id": 141,
+        "timestamp": "2026-12-02T02:12:37.207+00:00",
         "user_decision": "accept",
         "recommended_modality": "voice",
         "target_modality": "voice",
@@ -884,7 +894,7 @@
       "category": "avatar",
       "name": "Simulasi wawancara",
       "note": "Skenario avatar kanonik.",
-      "conversation_id": "eval-d6f0b23f-A01_interview",
+      "conversation_id": "eval-37ff89d9-A01_interview",
       "text": "Simulasi wawancara kerja, saya ingin latihan",
       "input_modality": "text",
       "bandwidth": "high",
@@ -903,6 +913,7 @@
         "situation": "private",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:Sinyal jaringan tinggi",
           "guardrail:intent=interpersonal"
@@ -931,21 +942,21 @@
       "decision": "accept",
       "active_modality": "avatar",
       "decision_honored": true,
-      "answer_preview": "Tentu, saya bisa membantu Anda dengan simulasi wawancara kerja. Mari kita mulai dengan membuat skenario wawancara. Apa posisi atau peran kerja yang ingin Anda latih?",
+      "answer_preview": "(Mode demo: Qwen belum tersedia) Konteks sebelumnya sudah diterima. Pertanyaan Anda: Simulasi wawancara kerja, saya ingin latihan",
       "media": {
         "has_audio": true,
         "has_video": true,
-        "fallback": false,
+        "fallback": true,
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 8353,
-        "confirm_client": 16906,
-        "stored_switching": 18940
+        "recommend_client": 8091,
+        "confirm_client": 34507,
+        "stored_switching": 34842
       },
       "evaluation_log": {
-        "id": 77,
-        "timestamp": "2026-12-01T07:52:42.313+00:00",
+        "id": 142,
+        "timestamp": "2026-12-02T02:13:20.363+00:00",
         "user_decision": "accept",
         "recommended_modality": "avatar",
         "target_modality": "avatar",
@@ -960,7 +971,7 @@
       "category": "avatar",
       "name": "Konsultasi karier privat",
       "note": "Input voice sengaja dipakai untuk memicu switch voice→avatar.",
-      "conversation_id": "eval-d6f0b23f-A02_consultation",
+      "conversation_id": "eval-37ff89d9-A02_consultation",
       "text": "Saya ingin konsultasi privat tentang rencana karier",
       "input_modality": "voice",
       "bandwidth": "high",
@@ -979,6 +990,7 @@
         "situation": "private",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan tinggi",
           "guardrail:intent=interpersonal"
@@ -1007,7 +1019,7 @@
       "decision": "accept",
       "active_modality": "avatar",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, saya akan dengan senang hati membantu Anda dalam merumuskan rencana karier yang Anda inginkan. Apakah ada topik spesifik yang ingin Anda diskusikan atau Anda memiliki pertanyaan tertentu yang ingin Anda ajukan?",
+      "answer_preview": "Tentu saja, saya akan dengan senang hati membantu Anda dalam merumuskan rencana karier Anda. Apakah ada topik spesifik yang ingin Anda diskusikan atau ada pertanyaan tertentu yang ingin Anda tanyakan?",
       "media": {
         "has_audio": true,
         "has_video": true,
@@ -1015,13 +1027,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 8785,
-        "confirm_client": 18184,
-        "stored_switching": 18667
+        "recommend_client": 8373,
+        "confirm_client": 21888,
+        "stored_switching": 22150
       },
       "evaluation_log": {
-        "id": 78,
-        "timestamp": "2026-12-01T07:53:10.141+00:00",
+        "id": 143,
+        "timestamp": "2026-12-02T02:13:50.924+00:00",
         "user_decision": "accept",
         "recommended_modality": "avatar",
         "target_modality": "avatar",
@@ -1036,7 +1048,7 @@
       "category": "avatar",
       "name": "Refleksi dan curhat",
       "note": "Kebutuhan reflektif tetap avatar walau bandwidth sedang.",
-      "conversation_id": "eval-d6f0b23f-A03_reflection",
+      "conversation_id": "eval-37ff89d9-A03_reflection",
       "text": "Malam ini saya ingin refleksi dan curhat tentang hari yang panjang",
       "input_modality": "text",
       "bandwidth": "medium",
@@ -1055,6 +1067,7 @@
         "situation": "private",
         "bandwidth": "medium",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan medium"
         ]
@@ -1082,7 +1095,7 @@
       "decision": "accept",
       "active_modality": "avatar",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, saya siap menjadi asistenmu untuk refleksi dan curhat. Berikanlah cerita tentang hari yang panjangmu agar kita bisa membahasnya.",
+      "answer_preview": "Tentu, saya siap menjadi teman penunjang dalam proses refleksi dan curhat Anda. Mari kita mulai dengan membahas hari yang panjang Anda. Bagaimana Anda merasakan hari itu? Apa saja hal-hal yang membuat Anda merasa hari itu panjang?",
       "media": {
         "has_audio": true,
         "has_video": true,
@@ -1090,13 +1103,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 7311,
-        "confirm_client": 18832,
-        "stored_switching": 19120
+        "recommend_client": 9893,
+        "confirm_client": 22902,
+        "stored_switching": 23506
       },
       "evaluation_log": {
-        "id": 79,
-        "timestamp": "2026-12-01T07:53:36.660+00:00",
+        "id": 144,
+        "timestamp": "2026-12-02T02:14:24.020+00:00",
         "user_decision": "accept",
         "recommended_modality": "avatar",
         "target_modality": "avatar",
@@ -1111,7 +1124,7 @@
       "category": "avatar",
       "name": "Tatap muka virtual dengan penolakan",
       "note": "Uji HITL pada rekomendasi avatar.",
-      "conversation_id": "eval-d6f0b23f-A04_facetime_reject",
+      "conversation_id": "eval-37ff89d9-A04_facetime_reject",
       "text": "Bisa tatap muka virtual untuk bimbingan skripsi?",
       "input_modality": "text",
       "bandwidth": "high",
@@ -1130,6 +1143,7 @@
         "situation": "private",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:bimbingan skripsi",
           "llm:tata cara"
@@ -1158,7 +1172,7 @@
       "decision": "reject",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, kami bisa melakukan tatap muka virtual untuk membantu Anda dalam bimbingan skripsi. Apakah Anda memiliki waktu yang spesifik dalam agenda Anda?",
+      "answer_preview": "Tentu saja, kami bisa melakukan tatap muka virtual untuk membantu Anda dalam bimbingan skripsi. Bagaimana topik bimbingan Anda dan kapan waktu yang paling nyaman untuk pertemuan virtual?",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -1166,13 +1180,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 9022,
-        "confirm_client": 7637,
-        "stored_switching": 8929
+        "recommend_client": 9890,
+        "confirm_client": 13648,
+        "stored_switching": 13926
       },
       "evaluation_log": {
-        "id": 80,
-        "timestamp": "2026-12-01T07:53:53.447+00:00",
+        "id": 145,
+        "timestamp": "2026-12-02T02:14:47.873+00:00",
         "user_decision": "reject",
         "recommended_modality": "avatar",
         "target_modality": "text",
@@ -1187,7 +1201,7 @@
       "category": "avatar",
       "name": "Role play pewawancara",
       "note": "Input voice sengaja dipakai untuk memicu switch voice→avatar.",
-      "conversation_id": "eval-d6f0b23f-A05_roleplay",
+      "conversation_id": "eval-37ff89d9-A05_roleplay",
       "text": "Ayo role play sebagai pewawancara, saya ingin latihan interview",
       "input_modality": "voice",
       "bandwidth": "high",
@@ -1206,6 +1220,7 @@
         "situation": "private",
         "bandwidth": "high",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:sinyal jaringan yang baik",
           "guardrail:situation=private(default)",
@@ -1243,13 +1258,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 9475,
-        "confirm_client": 34799,
-        "stored_switching": 37982
+        "recommend_client": 9463,
+        "confirm_client": 33945,
+        "stored_switching": 34358
       },
       "evaluation_log": {
-        "id": 81,
-        "timestamp": "2026-12-01T07:54:39.598+00:00",
+        "id": 146,
+        "timestamp": "2026-12-02T02:15:31.763+00:00",
         "user_decision": "accept",
         "recommended_modality": "avatar",
         "target_modality": "avatar",
@@ -1264,7 +1279,7 @@
       "category": "eksploratif",
       "name": "Kalimat ambigu: menunggu",
       "note": "Diketahui lemah pada Qwen 3B. Dipakai sebagai temuan kualitatif, bukan metrik akurasi.",
-      "conversation_id": "eval-d6f0b23f-E01_ambiguous_waiting",
+      "conversation_id": "eval-37ff89d9-E01_ambiguous_waiting",
       "text": "Saya sedang menunggu percakapan berikutnya.",
       "input_modality": "text",
       "bandwidth": "unknown",
@@ -1278,6 +1293,7 @@
         "situation": "private",
         "bandwidth": "unknown",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:percakapan berikutnya dalam progress",
           "guardrail:intent=quick_question(default)"
@@ -1301,7 +1317,7 @@
       "decision": "reject",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Tentu saja, untuk dapat membantu Anda dengan maksimal, silakan berikan detail atau pertanyaan Anda dan saya akan siap membantu. Bagaimana topik yang Anda inginkan untuk kita bahas?",
+      "answer_preview": "Tentu saja, untuk dapat membantu Anda sebaik mungkin, silakan berikan detail atau pertanyaan yang Anda ingin dibahas dalam percakapan ini. Saya siap untuk membantu sesuai dengan kebutuhan Anda. Bagaimana topik yang Anda minati untuk kita ba…",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -1309,13 +1325,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 8072,
-        "confirm_client": 9278,
-        "stored_switching": 9727
+        "recommend_client": 11055,
+        "confirm_client": 17877,
+        "stored_switching": 19111
       },
       "evaluation_log": {
-        "id": 82,
-        "timestamp": "2026-12-01T07:54:57.490+00:00",
+        "id": 147,
+        "timestamp": "2026-12-02T02:16:01.012+00:00",
         "user_decision": "reject",
         "recommended_modality": "voice",
         "target_modality": "text",
@@ -1330,7 +1346,7 @@
       "category": "eksploratif",
       "name": "Respons netral sangat pendek",
       "note": "Tanpa sinyal kuat; engine jatuh ke default voice karena pesan pendek.",
-      "conversation_id": "eval-d6f0b23f-E02_short_neutral",
+      "conversation_id": "eval-37ff89d9-E02_short_neutral",
       "text": "Oke",
       "input_modality": "text",
       "bandwidth": "unknown",
@@ -1344,6 +1360,7 @@
         "situation": "private",
         "bandwidth": "unknown",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:unknown",
           "guardrail:situation=private(default)",
@@ -1368,7 +1385,7 @@
       "decision": "accept",
       "active_modality": "voice",
       "decision_honored": true,
-      "answer_preview": "Baik, siap membantu apa yang bisa saya lakukan untuk Anda hari ini?",
+      "answer_preview": "Baik, siap membantu apa yang bisa saya lakukan untuk Anda hari ini. Ada yang khusus atau topik tertentu yang ingin Anda diskusikan? Atau mungkin Anda membutuhkan saran atau informasi tentang sesuatu tertentu?",
       "media": {
         "has_audio": true,
         "has_video": false,
@@ -1376,13 +1393,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 5255,
-        "confirm_client": 7830,
-        "stored_switching": 8138
+        "recommend_client": 7275,
+        "confirm_client": 22747,
+        "stored_switching": 23044
       },
       "evaluation_log": {
-        "id": 83,
-        "timestamp": "2026-12-01T07:55:10.920+00:00",
+        "id": 148,
+        "timestamp": "2026-12-02T02:16:31.299+00:00",
         "user_decision": "accept",
         "recommended_modality": "voice",
         "target_modality": "voice",
@@ -1397,7 +1414,7 @@
       "category": "eksploratif",
       "name": "Konflik publik + curhat + bandwidth rendah",
       "note": "Aturan avatar (curhat) bertabrakan dengan privasi publik dan bandwidth rendah; perlu kebijakan prioritas.",
-      "conversation_id": "eval-d6f0b23f-E03_conflict",
+      "conversation_id": "eval-37ff89d9-E03_conflict",
       "text": "Saya di ruang publik tapi ingin curhat, bandwidth rendah",
       "input_modality": "text",
       "bandwidth": "low",
@@ -1411,6 +1428,7 @@
         "situation": "public",
         "bandwidth": "low",
         "historical_preference": null,
+        "typing_comfortable": null,
         "signals": [
           "llm:bandwidth low",
           "guardrail:intent=interpersonal"
@@ -1434,7 +1452,7 @@
       "decision": "reject",
       "active_modality": "text",
       "decision_honored": true,
-      "answer_preview": "Saya mengerti, tetapi untuk masalah pribadi dan privasi, diskusikan di tempat yang lebih aman dan terpercaya. Saya siap membantu dengan masalah lain yang mungkin Anda hadapi nanti.",
+      "answer_preview": "Saya mengerti Anda ingin berbicara dalam situasi publik namun tidak ingin mengganggu orang lain. Jika Anda merasa nyaman, Anda bisa mulai bicara. Jika Anda merasa tidak nyaman, mungkin lebih baik mencari tempat yang lebih privat untuk berbi…",
       "media": {
         "has_audio": false,
         "has_video": false,
@@ -1442,13 +1460,13 @@
         "voice_error": null
       },
       "latency_ms": {
-        "recommend_client": 6820,
-        "confirm_client": 9384,
-        "stored_switching": 9506
+        "recommend_client": 12378,
+        "confirm_client": 22592,
+        "stored_switching": 23548
       },
       "evaluation_log": {
-        "id": 84,
-        "timestamp": "2026-12-01T07:55:27.502+00:00",
+        "id": 149,
+        "timestamp": "2026-12-02T02:17:06.649+00:00",
         "user_decision": "reject",
         "recommended_modality": "avatar",
         "target_modality": "text",
