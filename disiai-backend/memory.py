@@ -143,6 +143,68 @@ def get_messages(conversation_id: str, limit: int = 20) -> list[dict[str, Any]]:
     return results
 
 
+def _excerpt(value: str | None, limit: int) -> str:
+    text = " ".join((value or "").split())
+    if len(text) > limit:
+        return text[: limit - 1].rstrip() + "…"
+    return text
+
+
+def list_conversations(limit: int = 50) -> list[dict[str, Any]]:
+    """List saved conversations with a title/preview derived from messages.
+
+    ``eval-`` and ``probe-`` conversations are utility runs (evaluation and
+    smoke tests), so they are kept out of the user-facing history list.
+    """
+    with db.get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                c.id AS id,
+                c.created_at AS created_at,
+                c.updated_at AS updated_at,
+                (
+                    SELECT m.content FROM messages m
+                    WHERE m.conversation_id = c.id AND m.role = 'user'
+                    ORDER BY m.id ASC LIMIT 1
+                ) AS title_source,
+                (
+                    SELECT m.content FROM messages m
+                    WHERE m.conversation_id = c.id AND m.role != 'switch_request'
+                    ORDER BY m.id DESC LIMIT 1
+                ) AS preview_source,
+                (
+                    SELECT m.modality FROM messages m
+                    WHERE m.conversation_id = c.id AND m.role != 'switch_request'
+                    ORDER BY m.id DESC LIMIT 1
+                ) AS modality
+            FROM conversations c
+            WHERE SUBSTR(c.id, 1, 5) <> 'eval-'
+              AND SUBSTR(c.id, 1, 6) <> 'probe-'
+            ORDER BY c.updated_at DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        title_source = row["title_source"]
+        if not title_source:
+            continue
+        results.append(
+            {
+                "conversation_id": str(row["id"]),
+                "title": _excerpt(title_source, 70),
+                "preview": _excerpt(row["preview_source"] or title_source, 90),
+                "modality": row["modality"] or "text",
+                "created_at": row["created_at"],
+                "updated_at": row["updated_at"],
+            }
+        )
+    return results
+
+
 def get_preference(conversation_id: str) -> str | None:
     with db.get_connection() as connection:
         row = connection.execute(

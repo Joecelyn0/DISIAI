@@ -174,6 +174,32 @@ type ChatMessage = {
   time: string;
 };
 
+type ConversationSummary = {
+  conversation_id: string;
+  title: string;
+  preview: string;
+  modality: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type ConversationMessage = {
+  id: number;
+  role: string;
+  modality: string;
+  content: string;
+  created_at: string;
+};
+
+type HistoryItem = {
+  id: string;
+  title: string;
+  preview: string;
+  mode: ModalityId;
+  day: string;
+  time: string;
+};
+
 type ModalityMeta = {
   detail: string;
   eyebrow: string;
@@ -224,48 +250,6 @@ const EXAMPLES: { label: string; text: string }[] = [
   {
     label: "Refleksi",
     text: "Bantu aku refleksi singkat tentang hasil riset hari ini",
-  },
-];
-
-const HISTORY_ITEMS: {
-  day: string;
-  id: string;
-  mode: ModalityId;
-  preview: string;
-  time: string;
-  title: string;
-}[] = [
-  {
-    day: "Hari ini",
-    id: "h1",
-    mode: "text",
-    preview: "Bantu aku menyusun alur presentasi yang...",
-    time: "14.30",
-    title: "Strategi presentasi penelitian",
-  },
-  {
-    day: "Hari ini",
-    id: "h2",
-    mode: "voice",
-    preview: "Mari kita mulai dari pertanyaan pertama...",
-    time: "09.12",
-    title: "Latihan wawancara organisasi",
-  },
-  {
-    day: "Kemarin",
-    id: "h3",
-    mode: "text",
-    preview: "Tiga ide yang dapat diterapkan di kampus...",
-    time: "20.10",
-    title: "Diskusi pengelolaan sampah",
-  },
-  {
-    day: "Kemarin",
-    id: "h4",
-    mode: "avatar",
-    preview: "Kedengarannya hari ini cukup panjang...",
-    time: "22.48",
-    title: "Teman cerita malam",
   },
 ];
 
@@ -487,6 +471,15 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     method: "POST",
   });
+  return parseJsonResponse<T>(response);
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" });
+  return parseJsonResponse<T>(response);
+}
+
+async function parseJsonResponse<T>(response: Response): Promise<T> {
   const raw = await response.text();
   let data: unknown = null;
   try {
@@ -528,6 +521,66 @@ function clockNow(): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+function startOfLocalDay(date: Date): number {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate()
+  ).getTime();
+}
+
+function historyDay(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "Sebelumnya";
+  }
+  const days = Math.round(
+    (startOfLocalDay(new Date()) - startOfLocalDay(date)) / 86_400_000
+  );
+  if (days <= 0) {
+    return "Hari ini";
+  }
+  if (days === 1) {
+    return "Kemarin";
+  }
+  return date.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function historyTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "--.--";
+  }
+  return date
+    .toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+    .replace(":", ".");
+}
+
+function mapConversation(item: ConversationSummary): HistoryItem {
+  return {
+    day: historyDay(item.updated_at),
+    id: item.conversation_id,
+    mode: modeKey(item.modality),
+    preview: item.preview,
+    time: historyTime(item.updated_at),
+    title: item.title,
+  };
+}
+
+function toChatMessage(message: ConversationMessage): ChatMessage {
+  return {
+    id: String(message.id),
+    modality: modeKey(message.modality),
+    role: message.role === "assistant" ? "assistant" : "user",
+    text: message.content,
+    time: historyTime(message.created_at),
+  };
 }
 
 function ModePill({ mode }: { mode: string }) {
@@ -926,6 +979,9 @@ export function RoutingDemo() {
   const [page, setPage] = useState<PageId>("home");
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatTitle, setChatTitle] = useState("Percakapan baru");
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [inputModality, setInputModality] = useState<ModalityId>("text");
   const [bandwidth, setBandwidth] = useState("unknown");
   const [today, setToday] = useState("Hari ini");
@@ -1026,6 +1082,26 @@ export function RoutingDemo() {
     }
     return conversationId.current;
   }, []);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const data = await getJson<{ conversations: ConversationSummary[] }>(
+        "/api/disiai/conversations"
+      );
+      setHistoryItems(data.conversations.map(mapConversation));
+    } catch {
+      // Biarkan daftar lama tetap tampil; status backend ada di topbar.
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (page === "home" || page === "history") {
+      loadHistory().catch(() => undefined);
+    }
+  }, [loadHistory, page]);
 
   const stopVoiceInput = useCallback(() => {
     const recognition = recognitionRef.current;
@@ -1147,6 +1223,9 @@ export function RoutingDemo() {
       setPendingSwitch(null);
       setSwitchNotice(null);
       const payloadModality = override?.modality ?? inputModality;
+      setChatTitle((current) =>
+        current === "Percakapan baru" ? payloadText.slice(0, 70) : current
+      );
       setMessages((current) => [
         ...current,
         {
@@ -1239,6 +1318,7 @@ export function RoutingDemo() {
     stopVoiceInput();
     setDraft("");
     setMessages([]);
+    setChatTitle("Percakapan baru");
     setRecommendation(null);
     setResult(null);
     setPendingSwitch(null);
@@ -1248,6 +1328,34 @@ export function RoutingDemo() {
     setTraceStep(0);
     conversationId.current = null;
   }, [stopVoiceInput]);
+
+  const openConversation = useCallback(
+    async (item: HistoryItem) => {
+      if (busy) {
+        return;
+      }
+      resetChat();
+      conversationId.current = item.id;
+      setChatTitle(item.title);
+      setInputModality(item.mode);
+      setPage("chat");
+      setMobileNav(false);
+      setBusy(true);
+      try {
+        const data = await getJson<{ messages: ConversationMessage[] }>(
+          `/api/disiai/conversations/${encodeURIComponent(item.id)}/messages`
+        );
+        setMessages(data.messages.map(toChatMessage));
+      } catch (cause) {
+        setError(
+          cause instanceof Error ? cause.message : "Gagal memuat percakapan"
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, resetChat]
+  );
 
   const startChat = useCallback(
     (modality: ModalityId, prompt = "") => {
@@ -1527,9 +1635,10 @@ export function RoutingDemo() {
     result?.active_modality ?? recommendation?.to_modality ?? inputModality
   );
   const activeMeta = MODALITY_META[activeModeKey];
-  const filteredHistory = HISTORY_ITEMS.filter((item) => {
+  const filteredHistory = historyItems.filter((item) => {
     const matchesMode =
-      historyFilter === "Semua" || item.mode === historyFilter;
+      historyFilter === "Semua" ||
+      item.mode === historyFilter.toLowerCase();
     const query = historyQuery.trim().toLowerCase();
     const matchesQuery =
       !query ||
@@ -1537,6 +1646,9 @@ export function RoutingDemo() {
       item.preview.toLowerCase().includes(query);
     return matchesMode && matchesQuery;
   });
+  const historyDays = Array.from(
+    new Set(filteredHistory.map((item) => item.day))
+  );
 
   const statusLabel = healthError
     ? "Backend offline"
@@ -1818,28 +1930,36 @@ export function RoutingDemo() {
             </div>
 
             <section className="disiai-recent-list">
-              {HISTORY_ITEMS.slice(0, 3).map((item) => {
-                const Icon = MODALITY_META[item.mode].icon;
-                return (
-                  <button
-                    className="disiai-recent-row"
-                    key={item.id}
-                    onClick={() => startChat(item.mode, item.preview)}
-                    type="button"
-                  >
-                    <span className="disiai-recent-icon">
-                      <Icon size={18} />
-                    </span>
-                    <span className="disiai-recent-copy">
-                      <strong>{item.title}</strong>
-                      <small>{item.preview}</small>
-                    </span>
-                    <ModePill mode={item.mode} />
-                    <span className="disiai-recent-time">{item.time}</span>
-                    <ChevronRight size={18} />
-                  </button>
-                );
-              })}
+              {historyItems.length === 0 ? (
+                <p className="disiai-empty-note">
+                  {historyLoading
+                    ? "Memuat riwayat percakapan..."
+                    : "Belum ada percakapan tersimpan. Mulai chat pertamamu."}
+                </p>
+              ) : (
+                historyItems.slice(0, 3).map((item) => {
+                  const Icon = MODALITY_META[item.mode].icon;
+                  return (
+                    <button
+                      className="disiai-recent-row"
+                      key={item.id}
+                      onClick={() => openConversation(item)}
+                      type="button"
+                    >
+                      <span className="disiai-recent-icon">
+                        <Icon size={18} />
+                      </span>
+                      <span className="disiai-recent-copy">
+                        <strong>{item.title}</strong>
+                        <small>{item.preview}</small>
+                      </span>
+                      <ModePill mode={item.mode} />
+                      <span className="disiai-recent-time">{item.time}</span>
+                      <ChevronRight size={18} />
+                    </button>
+                  );
+                })
+              )}
             </section>
           </div>
         ) : null}
@@ -1856,7 +1976,7 @@ export function RoutingDemo() {
                 <ArrowLeft size={19} />
               </button>
               <span className="disiai-chat-title">
-                <strong>Percakapan baru</strong>
+                <strong>{chatTitle}</strong>
                 <span className={busy ? "busy" : ""}>
                   {busy ? "Engine sedang bekerja" : "Engine siap"}
                 </span>
@@ -2373,13 +2493,10 @@ export function RoutingDemo() {
               ))}
             </div>
             <div className="disiai-history-groups">
-              {["Hari ini", "Kemarin"].map((day) => {
+              {historyDays.map((day) => {
                 const items = filteredHistory.filter(
                   (item) => item.day === day
                 );
-                if (items.length === 0) {
-                  return null;
-                }
                 return (
                   <section key={day}>
                     <h3>{day}</h3>
@@ -2389,7 +2506,7 @@ export function RoutingDemo() {
                         <button
                           className="disiai-recent-row disiai-history-item"
                           key={item.id}
-                          onClick={() => startChat(item.mode, item.preview)}
+                          onClick={() => openConversation(item)}
                           type="button"
                         >
                           <span className="disiai-recent-icon">
@@ -2412,7 +2529,11 @@ export function RoutingDemo() {
               })}
               {filteredHistory.length === 0 ? (
                 <p className="disiai-empty-note">
-                  Tidak ada percakapan yang cocok.
+                  {historyItems.length === 0
+                    ? historyLoading
+                      ? "Memuat riwayat percakapan..."
+                      : "Belum ada percakapan tersimpan."
+                    : "Tidak ada percakapan yang cocok."}
                 </p>
               ) : null}
             </div>

@@ -32,6 +32,7 @@ from memory import (
     get_messages,
     get_preference,
     init_db,
+    list_conversations,
     record_preference,
     save_message,
     update_message_metadata,
@@ -500,10 +501,13 @@ async def transcribe_audio(file: UploadFile = File(...)) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@app.get("/conversations")
+def conversations(limit: int = 50) -> dict[str, Any]:
+    return {"conversations": list_conversations(limit=limit)}
+
+
 @app.get("/conversations/{conversation_id}/messages")
 def conversation_messages(conversation_id: str) -> dict[str, Any]:
-    from memory import get_messages
-
     return {"messages": get_messages(conversation_id)}
 
 
