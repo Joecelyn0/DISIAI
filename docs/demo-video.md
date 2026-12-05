@@ -4,6 +4,11 @@ Dokumen ini berisi shot list, naskah narasi, prompt demo, dan checklist rekaman
 untuk video demo prototipe. Rekaman dilakukan di mesin yang menjalankan
 backend + frontend; video bukan animasi konsep.
 
+> **Versi cepat (sudah dibuat):** `docs/demo/demo-disiai-slideshow.mp4` adalah
+> slideshow otomatis dari 9 tangkapan layar prototipe, tanpa narasi. Lihat
+> `docs/demo/README.md`. Panduan di bawah untuk rekaman layar penuh dengan
+> narasi dan gerakan kursor.
+
 ## 1. Tujuan dan batasan
 
 - Durasi target: **2–3 menit**, resolusi 1920×1080, 30 fps.
