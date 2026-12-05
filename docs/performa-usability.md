@@ -278,5 +278,6 @@ secara otomatis, termasuk skor SUS per responden.
 - Laporan performa: `evaluation/results/latest.md`
 - Metodologi evaluasi: `evaluation/README.md`
 - Paket usability: `evaluation/usability/README.md`
+- Panduan dan naskah video demo: `docs/demo-video.md`
 - Variabel dan skenario: `docs/variabel-konteks.md`
 - Model decision engine: `docs/decision-engine.md`

@@ -60,19 +60,63 @@ dengan responden dijalankan. Jangan mengisi data dengan angka rekaan.
 8. Isi SUS kedua, lalu wawancara singkat.
 9. Anonimkan data: gunakan `P01`, `P02`, dst.
 
-## Setelah sesi
+## Data asli: langkah per responden
 
-Salin template ke folder `data/`:
+Satu responden menghasilkan:
+
+- **6 baris** di `data/tasks.csv` (3 tugas × 2 kondisi),
+- **2 baris** di `data/sus.csv` (SUS manual dan adaptif).
+
+Tambahkan baris setelah sesi selesai, jangan menunggu semua responden.
+
+### tasks.csv
+
+Kolom: `participant_id, order, condition, task_id, expected_mode, mode_used,
+success, time_sec, switch_detected, decision, notes`.
+
+Contoh untuk `P01` dengan urutan `AB` (manual memakai Set A, adaptif Set B):
+
+```text
+P01,AB,manual,A1,text,text,1,42.5,,,-
+P01,AB,manual,A2,voice,voice,1,55,,,-
+P01,AB,manual,A3,avatar,avatar,0,70,,,avatar tidak muncul
+P01,AB,adaptive,B1,text,text,1,31,0,accept,-
+P01,AB,adaptive,B2,voice,voice,1,40,1,accept,-
+P01,AB,adaptive,B3,avatar,avatar,1,48,0,accept,-
+```
+
+- Urutan `AB`: manual Set A, adaptif Set B.
+- Urutan `BA`: adaptif Set A, manual Set B.
+- `switch_detected` dan `decision` dikosongkan untuk kondisi manual.
+- `mode_used` diisi modalitas yang benar-benar dipakai, meskipun berbeda dari
+  `expected_mode`.
+
+### sus.csv
+
+Kolom: `participant_id, condition, q1..q10, preference, comment`.
+
+```text
+P01,manual,4,2,4,2,4,2,4,2,4,2,adaptive,
+P01,adaptive,5,2,4,1,5,2,4,2,4,1,adaptive,
+```
+
+- `q1`–`q10` skala 1–5.
+- `preference` cukup diisi pada salah satu baris; skrip menghitungnya sekali
+  per responden.
+- `comment` opsional.
+
+### Excel dan format file
+
+- Simpan sebagai **CSV UTF-8 (comma delimited)**.
+- Jika Excel locale Indonesia menulis titik koma (`;`) dan desimal koma
+  (`42,5`), skrip tetap bisa membacanya.
+- Jangan mengubah nama kolom atau urutan header.
+- File `data/*.csv` sudah di-gitignore; data responden tidak akan ter-commit.
+
+### Setelah semua data masuk
 
 ```powershell
 cd evaluation/usability
-Copy-Item templates\tasks_template.csv data\tasks.csv
-Copy-Item templates\sus_template.csv data\sus.csv
-```
-
-Isi dengan data nyata, lalu jalankan:
-
-```powershell
 python analyze_usability.py --data-dir data --output-dir results
 ```
 
@@ -81,12 +125,15 @@ Output:
 - `results/latest.md` — tabel siap ditempel ke skripsi.
 - `results/latest.json` — data mentah untuk lampiran.
 
+Salin angka dari `results/latest.md` ke bagian 6.8
+`docs/performa-usability.md`. Jangan menyalin angka dari demo dummy.
+
 ## Aturan pengisian
 
 - `success`: `1` berhasil, `0` gagal.
 - `time_sec`: detik, bilangan bulat/desimal.
 - `condition`: `manual` atau `adaptive`.
-- `task_id`: `T1`, `T2`, `T3`.
+- `task_id`: `A1`–`A3` (Set A) atau `B1`–`B3` (Set B).
 - `expected_mode`: `text`, `voice`, `avatar`.
 - `mode_used`: modalitas yang benar-benar dipakai.
 - `switch_detected`: `0`/`1`; kosongkan untuk kondisi manual.

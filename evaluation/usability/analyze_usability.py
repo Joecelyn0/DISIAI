@@ -33,7 +33,15 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
     if not path.exists():
         raise SystemExit(f"File tidak ditemukan: {path}")
     with path.open(encoding="utf-8-sig", newline="") as handle:
-        return [dict(row) for row in csv.DictReader(handle)]
+        sample = handle.read(4096)
+        handle.seek(0)
+        delimiter = ","
+        try:
+            delimiter = csv.Sniffer().sniff(sample, delimiters=",;").delimiter
+        except csv.Error:
+            # Header saja atau format tidak lazim: pakai koma.
+            pass
+        return [dict(row) for row in csv.DictReader(handle, delimiter=delimiter)]
 
 
 def _clean(value: str | None) -> str:
@@ -51,9 +59,12 @@ def _as_int(value: str | None) -> int | None:
 
 
 def _as_float(value: str | None) -> float | None:
-    text = _clean(value)
+    text = _clean(value).replace(" ", "")
     if text == "":
         return None
+    # Excel locale Indonesia dapat menulis desimal dengan koma.
+    if text.count(",") == 1 and "." not in text:
+        text = text.replace(",", ".")
     try:
         return float(text)
     except ValueError:
