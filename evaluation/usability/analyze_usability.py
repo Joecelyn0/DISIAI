@@ -440,6 +440,19 @@ def main() -> int:
     tasks_file = data_dir / "tasks.csv"
     sus_file = data_dir / "sus.csv"
 
+    missing = [path for path in (tasks_file, sus_file) if not path.exists()]
+    if missing:
+        print("Data belum siap. File berikut tidak ditemukan:")
+        for path in missing:
+            print(f"  - {path}")
+        print("")
+        print("Buat dari template, lalu isi dengan data sesi nyata:")
+        print(r"  Copy-Item templates\tasks_template.csv data\tasks.csv")
+        print(r"  Copy-Item templates\sus_template.csv data\sus.csv")
+        print("")
+        print("Tidak ada angka usability sebelum data diisi.")
+        return 1
+
     tasks = load_tasks(tasks_file)
     sus = load_sus(sus_file)
 

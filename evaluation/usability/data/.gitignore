@@ -1,0 +1,3 @@
+# Data mentah responden tidak boleh di-commit.
+# Template ada di ../templates/.
+*.csv
