@@ -594,31 +594,104 @@ function ModePill({ mode }: { mode: string }) {
   );
 }
 
-function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
+function useAudioPlayback({
+  src,
+  onStart,
+  onPause,
+  onSeek,
+  onTimeUpdate,
+}: {
+  src: string;
+  onStart?: () => void;
+  onPause?: () => void;
+  onSeek?: (seconds: number) => void;
+  onTimeUpdate?: (seconds: number) => void;
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) {
       return;
     }
-    const onTime = () => setProgress(audio.currentTime);
-    const onMeta = () => setDuration(audio.duration || 0);
-    const onEnd = () => setPlaying(false);
-    audio.addEventListener("timeupdate", onTime);
-    audio.addEventListener("loadedmetadata", onMeta);
-    audio.addEventListener("ended", onEnd);
-    return () => {
-      audio.removeEventListener("timeupdate", onTime);
-      audio.removeEventListener("loadedmetadata", onMeta);
-      audio.removeEventListener("ended", onEnd);
+    const handlePlay = () => {
+      setPlaying(true);
+      setAutoplayBlocked(false);
+      onStart?.();
     };
-  }, []);
+    const handlePause = () => {
+      setPlaying(false);
+      onPause?.();
+    };
+    const handleTime = () => {
+      setProgress(audio.currentTime);
+      onTimeUpdate?.(audio.currentTime);
+    };
+    const handleMeta = () => setDuration(audio.duration || 0);
+    const handleEnd = () => {
+      setPlaying(false);
+      setProgress(0);
+      onPause?.();
+    };
+    audio.addEventListener("play", handlePlay);
+    audio.addEventListener("pause", handlePause);
+    audio.addEventListener("timeupdate", handleTime);
+    audio.addEventListener("loadedmetadata", handleMeta);
+    audio.addEventListener("ended", handleEnd);
+    return () => {
+      audio.removeEventListener("play", handlePlay);
+      audio.removeEventListener("pause", handlePause);
+      audio.removeEventListener("timeupdate", handleTime);
+      audio.removeEventListener("loadedmetadata", handleMeta);
+      audio.removeEventListener("ended", handleEnd);
+    };
+  }, [onPause, onStart, onTimeUpdate]);
 
-  const toggle = useCallback(() => {
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !src) {
+      return;
+    }
+    let cancelled = false;
+    setAutoplayBlocked(false);
+    setPlaying(false);
+    setProgress(0);
+    audio.currentTime = 0;
+
+    async function autoPlay() {
+      if (!audio) {
+        return;
+      }
+      try {
+        await audio.play();
+        if (!cancelled) {
+          setPlaying(true);
+          setAutoplayBlocked(false);
+        }
+      } catch (cause: unknown) {
+        if (cancelled) {
+          return;
+        }
+        if (cause instanceof DOMException && cause.name === "AbortError") {
+          return;
+        }
+        setPlaying(false);
+        setAutoplayBlocked(true);
+      }
+    }
+
+    autoPlay().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      audio.pause();
+    };
+  }, [src]);
+
+  const toggle = useCallback(async () => {
     const audio = audioRef.current;
     if (!audio) {
       return;
@@ -628,21 +701,51 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
       setPlaying(false);
       return;
     }
-    audio
-      .play()
-      .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
+    setAutoplayBlocked(false);
+    try {
+      await audio.play();
+      setPlaying(true);
+    } catch {
+      setPlaying(false);
+      setAutoplayBlocked(true);
+    }
   }, [playing]);
 
-  const seek = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    const { value } = event.target;
-    audio.currentTime = Number(value);
-    setProgress(Number(value));
-  }, []);
+  const seek = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const audio = audioRef.current;
+      if (!audio) {
+        return;
+      }
+      const value = Number(event.target.value);
+      audio.currentTime = value;
+      setProgress(value);
+      onSeek?.(value);
+    },
+    [onSeek]
+  );
+
+  return {
+    audioRef,
+    autoplayBlocked,
+    duration,
+    playing,
+    progress,
+    seek,
+    toggle,
+  };
+}
+
+function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
+  const {
+    audioRef,
+    autoplayBlocked,
+    duration,
+    playing,
+    progress,
+    seek,
+    toggle,
+  } = useAudioPlayback({ src });
 
   return (
     <div className="disiai-audio-card">
@@ -650,7 +753,9 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
         <button
           aria-label={playing ? "Jeda audio" : "Putar audio"}
           className="disiai-play-btn"
-          onClick={toggle}
+          onClick={() => {
+            toggle().catch(() => undefined);
+          }}
           type="button"
         >
           {playing ? (
@@ -690,9 +795,15 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
         type="range"
         value={progress}
       />
+      {autoplayBlocked ? (
+        <p className="disiai-video-note">
+          Browser menahan putar otomatis; klik tombol putar untuk mendengar
+          suara.
+        </p>
+      ) : null}
       <audio
         className="disiai-hidden-audio"
-        preload="metadata"
+        preload="auto"
         ref={audioRef}
         src={src}
       >
@@ -709,6 +820,68 @@ function AudioPlayer({ src, transcript }: { src: string; transcript: string }) {
   );
 }
 
+const ENVELOPE_FPS = 40;
+
+async function extractSpeechEnvelope(
+  url: string,
+  signal: AbortSignal
+): Promise<number[]> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    return [];
+  }
+  const buffer = await response.arrayBuffer();
+  const BrowserOfflineAudioContext =
+    window.OfflineAudioContext ??
+    (
+      window as Window & {
+        webkitOfflineAudioContext?: typeof OfflineAudioContext;
+      }
+    ).webkitOfflineAudioContext;
+  const BrowserAudioContext =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+
+  let decoded: AudioBuffer | null = null;
+  if (BrowserOfflineAudioContext) {
+    const offline = new BrowserOfflineAudioContext(1, 1, 22_050);
+    decoded = await offline.decodeAudioData(buffer.slice(0));
+  } else if (BrowserAudioContext) {
+    const ctx = new BrowserAudioContext();
+    try {
+      decoded = await ctx.decodeAudioData(buffer.slice(0));
+    } finally {
+      await ctx.close().catch(() => undefined);
+    }
+  }
+  if (!decoded || decoded.length === 0) {
+    return [];
+  }
+
+  const samples = decoded.getChannelData(0);
+  const step = Math.max(1, Math.floor(decoded.sampleRate / ENVELOPE_FPS));
+  const raw: number[] = [];
+  let peak = 0;
+  for (let start = 0; start < samples.length; start += step) {
+    const end = Math.min(samples.length, start + step);
+    let sumSquares = 0;
+    for (let index = start; index < end; index += 1) {
+      const sample = samples[index] ?? 0;
+      sumSquares += sample * sample;
+    }
+    const rms = Math.sqrt(sumSquares / Math.max(1, end - start));
+    if (rms > peak) {
+      peak = rms;
+    }
+    raw.push(rms);
+  }
+  if (peak <= 0) {
+    return raw;
+  }
+  return raw.map((rms) => Math.min(1, rms / (peak * 0.72)));
+}
+
 function AvatarPlayer({
   audioSrc,
   videoSrc,
@@ -720,157 +893,99 @@ function AvatarPlayer({
   transcript: string;
   mock?: boolean;
 }) {
-  const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const graphRef = useRef<{
-    context: AudioContext;
-    analyser: AnalyserNode;
-    source: MediaElementAudioSourceNode;
-    bins: Uint8Array;
-  } | null>(null);
-  const frameRef = useRef<number | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const envelopeRef = useRef<number[]>([]);
   const [mouth, setMouth] = useState(0);
   const useVideo = Boolean(videoSrc && !mock);
+  const resolvedAudioSrc = audioSrc ? (mediaSrc(audioSrc) ?? "") : "";
 
-  const ensureAudioGraph = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio || graphRef.current) {
-      return graphRef.current;
-    }
-    const BrowserAudioContext =
-      window.AudioContext ??
-      (window as Window & { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!BrowserAudioContext) {
-      return null;
-    }
-    try {
-      const context = new BrowserAudioContext();
-      const source = context.createMediaElementSource(audio);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyser.connect(context.destination);
-      const graph = {
-        analyser,
-        bins: new Uint8Array(analyser.frequencyBinCount),
-        context,
-        source,
-      };
-      graphRef.current = graph;
-      return graph;
-    } catch {
-      return null;
+  const handleVideoStart = useCallback(() => {
+    videoRef.current?.play().catch(() => undefined);
+  }, []);
+
+  const handleVideoPause = useCallback(() => {
+    setMouth(0);
+    videoRef.current?.pause();
+  }, []);
+
+  const handleVideoTime = useCallback((seconds: number) => {
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration) && video.duration > 0) {
+      const target = seconds % video.duration;
+      if (Math.abs(video.currentTime - target) > 0.35) {
+        video.currentTime = target;
+      }
     }
   }, []);
 
+  const handleVideoSeek = useCallback((seconds: number) => {
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = seconds % video.duration;
+    }
+  }, []);
+
+  const {
+    audioRef,
+    autoplayBlocked,
+    duration,
+    playing,
+    progress,
+    seek,
+    toggle,
+  } = useAudioPlayback({
+    onPause: handleVideoPause,
+    onSeek: handleVideoSeek,
+    onStart: handleVideoStart,
+    onTimeUpdate: handleVideoTime,
+    src: resolvedAudioSrc,
+  });
+
   useEffect(() => {
+    envelopeRef.current = [];
+    if (!resolvedAudioSrc) {
+      return;
+    }
+    const controller = new AbortController();
+    extractSpeechEnvelope(resolvedAudioSrc, controller.signal)
+      .then((envelope) => {
+        if (!controller.signal.aborted) {
+          envelopeRef.current = envelope;
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
+  }, [resolvedAudioSrc]);
+
+  useEffect(() => {
+    if (!playing) {
+      setMouth(0);
+      return;
+    }
     let frame = 0;
     const tick = () => {
-      const graph = graphRef.current;
-      if (graph) {
-        graph.analyser.getByteFrequencyData(graph.bins);
-        const average =
-          graph.bins.reduce((total, value) => total + value, 0) /
-          graph.bins.length;
-        setMouth(Math.min(1, average / 110));
-      } else {
-        setMouth(0);
+      const audio = audioRef.current;
+      if (audio) {
+        const envelope = envelopeRef.current;
+        if (envelope.length > 0) {
+          const bucket = Math.min(
+            envelope.length - 1,
+            Math.max(0, Math.floor(audio.currentTime * ENVELOPE_FPS))
+          );
+          setMouth(envelope[bucket] ?? 0);
+        } else {
+          setMouth(0.25 + Math.abs(Math.sin(audio.currentTime * 14)) * 0.55);
+        }
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    frameRef.current = frame;
     return () => {
       cancelAnimationFrame(frame);
-      frameRef.current = null;
     };
-  }, []);
-
-  useEffect(
-    () => () => {
-      const graph = graphRef.current;
-      if (!graph) {
-        return;
-      }
-      graph.source.disconnect();
-      graph.analyser.disconnect();
-      graph.context.close().catch(() => undefined);
-      graphRef.current = null;
-    },
-    []
-  );
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    const video = videoRef.current;
-    if (!audio) {
-      return;
-    }
-    const onTime = () => {
-      setProgress(audio.currentTime);
-      if (video && Number.isFinite(video.duration) && video.duration > 0) {
-        const target = audio.currentTime % video.duration;
-        if (Math.abs(video.currentTime - target) > 0.35) {
-          video.currentTime = target;
-        }
-      }
-    };
-    const onMeta = () => setDuration(audio.duration || 0);
-    const onEnd = () => {
-      setPlaying(false);
-      setMouth(0);
-      video?.pause();
-    };
-    audio.addEventListener("timeupdate", onTime);
-    audio.addEventListener("loadedmetadata", onMeta);
-    audio.addEventListener("ended", onEnd);
-    return () => {
-      audio.removeEventListener("timeupdate", onTime);
-      audio.removeEventListener("loadedmetadata", onMeta);
-      audio.removeEventListener("ended", onEnd);
-    };
-  }, []);
-
-  const toggle = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    if (playing) {
-      audio.pause();
-      videoRef.current?.pause();
-      setPlaying(false);
-      setMouth(0);
-      return;
-    }
-    try {
-      const graph = ensureAudioGraph();
-      await graph?.context.resume();
-      await audio.play();
-      await videoRef.current?.play();
-      setPlaying(true);
-    } catch {
-      setPlaying(false);
-    }
-  }, [ensureAudioGraph, playing]);
-
-  const seek = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const audio = audioRef.current;
-    if (!audio) {
-      return;
-    }
-    const value = Number(event.target.value);
-    audio.currentTime = value;
-    setProgress(value);
-    const video = videoRef.current;
-    if (video && Number.isFinite(video.duration) && video.duration > 0) {
-      video.currentTime = value % video.duration;
-    }
-  }, []);
+  }, [audioRef, playing]);
 
   return (
     <div className="disiai-avatar-stage disiai-avatar-player">
@@ -952,12 +1067,18 @@ function AvatarPlayer({
           type="range"
           value={progress}
         />
-        {audioSrc ? (
+        {autoplayBlocked ? (
+          <p className="disiai-video-note">
+            Browser menahan putar otomatis; klik tombol putar untuk mendengar
+            suara avatar.
+          </p>
+        ) : null}
+        {resolvedAudioSrc ? (
           <audio
             className="disiai-hidden-audio"
-            preload="metadata"
+            preload="auto"
             ref={audioRef}
-            src={mediaSrc(audioSrc) ?? ""}
+            src={resolvedAudioSrc}
           >
             <track
               kind="captions"
@@ -2324,6 +2445,7 @@ export function RoutingDemo() {
 
                   {result.media.audio_url && activeModeKey !== "avatar" ? (
                     <AudioPlayer
+                      key={result.media.audio_url}
                       src={mediaSrc(result.media.audio_url) ?? ""}
                       transcript={result.answer}
                     />
@@ -2333,6 +2455,7 @@ export function RoutingDemo() {
                   (result.media.video_url || result.media.audio_url) ? (
                     <AvatarPlayer
                       audioSrc={result.media.audio_url}
+                      key={result.media.audio_url ?? result.media.video_url}
                       mock={result.media.mock}
                       transcript={result.answer}
                       videoSrc={result.media.video_url}
