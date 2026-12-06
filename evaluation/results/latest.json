@@ -113,7 +113,41 @@
       "E01_ambiguous_waiting (eksploratif): voice · Diketahui lemah pada Qwen 3B. Dipakai sebagai temuan kualitatif, bukan metrik akurasi.",
       "E02_short_neutral (eksploratif): voice · Tanpa sinyal kuat; engine jatuh ke default voice karena pesan pendek.",
       "E03_conflict (eksploratif): avatar · Aturan avatar (curhat) bertabrakan dengan privasi publik dan bandwidth rendah; perlu kebijakan prioritas."
-    ]
+    ],
+    "baselines": {
+      "scored_scenarios": 15,
+      "systems": [
+        {
+          "id": "static_input",
+          "label": "Statis: pertahankan modalitas input (tanpa switch)",
+          "correct": 2,
+          "total": 15,
+          "accuracy": 0.1333
+        },
+        {
+          "id": "always_text",
+          "label": "Statis: selalu text",
+          "correct": 5,
+          "total": 15,
+          "accuracy": 0.3333
+        },
+        {
+          "id": "always_voice",
+          "label": "Statis: selalu voice",
+          "correct": 5,
+          "total": 15,
+          "accuracy": 0.3333
+        },
+        {
+          "id": "always_avatar",
+          "label": "Statis: selalu avatar",
+          "correct": 5,
+          "total": 15,
+          "accuracy": 0.3333
+        }
+      ],
+      "static_input_switch_accuracy": 0.1333
+    }
   },
   "records": [
     {

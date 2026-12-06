@@ -32,6 +32,12 @@ corepack pnpm dev
 
 Buka `http://localhost:3000/disiai`.
 
+## Demo video
+
+Slideshow 1920×1080 dari 9 tangkapan layar alur nyata: `docs/demo/README.md`.
+Panduan rekaman layar penuh dengan narasi dan gerakan kursor:
+`docs/demo-video.md`.
+
 ## Alur inti
 
 1. `POST /recommend` mengekstrak `intent`, `urgency`, `situation`
@@ -51,6 +57,8 @@ Buka `http://localhost:3000/disiai`.
 
 Diagram mekanisme switch dan alur sistem: `DIAGRAMS.md` (sumber Mermaid) dan
 `docs/switch-mechanism.svg` / `docs/system-flow.svg` (versi siap pakai).
+Model skor formal: `docs/decision-engine.md`. Daftar variabel konteks dan
+skenario penggunaan: `docs/variabel-konteks.md`.
 
 ## Evaluasi Tahap 5
 
@@ -61,8 +69,12 @@ python evaluation/run_evaluation.py --use-llm false   # baseline deterministik
 
 Hasil terbaru: `evaluation/results/latest.md` dan `latest.json`.
 Pada 15 skenario ber-label, engine mencapai 100% akurasi rekomendasi dan switch
-dengan HITL 18/18 serta `evaluation_log` 18/18. Metodologi, perbandingan tiga
-run, dan definisi metrik: `evaluation/README.md`.
+dengan HITL 18/18 serta `evaluation_log` 18/18. Sebagai pembanding, sistem
+statis (tanpa switch) hanya benar 13,3% dan sistem satu-modalitas 33,3%.
+Metodologi, perbandingan tiga run, dan definisi metrik: `evaluation/README.md`.
+Data performa lengkap dan desain usability testing:
+`docs/performa-usability.md`. Instrumen dan skrip analisis usability:
+`evaluation/usability/`.
 
 ## Catatan scope
 

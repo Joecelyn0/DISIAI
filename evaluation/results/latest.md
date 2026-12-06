@@ -21,6 +21,18 @@
 | Keputusan user sesuai eksekusi | 18/18 |
 | Baris evaluation_log tersimpan | 18/18 |
 
+## Perbandingan baseline statis
+
+| Sistem | Akurasi modalitas | Benar/Total |
+| --- | --- | --- |
+| Statis: pertahankan modalitas input (tanpa switch) | 13.3% | 2/15 |
+| Statis: selalu text | 33.3% | 5/15 |
+| Statis: selalu voice | 33.3% | 5/15 |
+| Statis: selalu avatar | 33.3% | 5/15 |
+| Adaptif DISIAI (run ini) | 100.0% | 15/15 |
+
+Catatan: baseline statis tidak memanggil engine dan dihitung dari label skenario ber-label yang sama, sehingga tidak memiliki latensi rekomendasi. Baseline "pertahankan input" tidak pernah mendeteksi switch, sehingga akurasi deteksi switch-nya 13.3%.
+
 ## Latensi (ms)
 
 | Sumber | n | Min | Rata-rata | Median | P95 | Maks |

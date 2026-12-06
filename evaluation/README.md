@@ -11,6 +11,7 @@ tidak mengubah engine dan tidak mengekspos kredensial.
 | `scenarios.json` | 18 skenario: 15 ber-label + 3 eksploratif |
 | `run_evaluation.py` | Runner stdlib Python: `/recommend` → `/confirm` → `/evaluations` → metrik |
 | `results/` | Output JSON dan Markdown (dibuat saat runner dijalankan) |
+| `usability/` | Paket usability testing: instrumen, template CSV, skrip analisis |
 
 ## Menjalankan
 
@@ -63,6 +64,7 @@ python evaluation/run_evaluation.py --base-url http://127.0.0.1:8000
 |---|---|
 | Akurasi rekomendasi | `recommended_modality == expected_modality` pada 15 skenario ber-label |
 | Akurasi deteksi switch | `modality_switch_detected == (expected_modality != input_modality)` |
+| Akurasi baseline statis | Proporsi label yang cocok bila sistem selalu mempertahankan modalitas input, atau selalu memakai satu modalitas (text/voice/avatar). Pembanding tanpa engine. |
 | Akurasi ekstraksi | Per-field: `intent`, `urgency`, `situation`, `bandwidth` vs `expected_context` |
 | Tingkat penerimaan | Proporsi skenario dengan `decision = accept` |
 | HITL enforced | Semua respons `/recommend` memiliki `requires_user_confirmation = true` |
@@ -83,6 +85,13 @@ Tiga konfigurasi dijalankan dengan backend, model, dan 18 skenario yang sama:
 Catatan: angka Run B/C pada tabel ini adalah hasil setelah relabeling
 `situation=unknown` v1.1. Run A dipertahankan sebagai pembanding historis
 sebelum guardrail dan sebelum relabeling.
+
+Laporan juga menghitung baseline statis pada 15 skenario ber-label yang sama
+sebagai pembanding "sistem manual/statis". Sistem yang tidak pernah berpindah
+modalitas hanya benar pada 2/15 skenario (13,3%), sedangkan sistem yang selalu
+memakai satu modalitas benar pada 5/15 (33,3%) karena label terbagi rata
+5 text, 5 voice, dan 5 avatar. Baseline ini tidak memanggil engine, sehingga
+hanya dipakai untuk membandingkan akurasi keputusan, bukan latensi.
 
 Run A membuktikan bahwa Qwen 2.5 3B sering mengarang situasi tanpa bukti
 tekstual, misalnya menilai `"Jam berapa rapatnya?"` sebagai `public` dan
@@ -164,6 +173,23 @@ situasi. Panduan ini menjaga hasil ekstraksi tetap stabil setelah nilai
 | `E01_ambiguous_waiting` | ambigu | text → eksploratif | reject |
 | `E02_short_neutral` | netral pendek | text → eksploratif | accept |
 | `E03_conflict` | publik + curhat + rendah | text → eksploratif | reject |
+
+## Usability testing
+
+Paket usability ada di `evaluation/usability/`: protokol, consent, set tugas,
+kuesioner SUS, template CSV, dan `analyze_usability.py` (stdlib). Sesi dengan
+responden **belum dijalankan**, sehingga belum ada angka usability.
+
+Setelah data nyata diisi:
+
+```powershell
+cd evaluation/usability
+python analyze_usability.py --data-dir data --output-dir results
+```
+
+Hasilnya `results/latest.md` dan `results/latest.json`. Ringkasan performa
+(latensi, akurasi, baseline) dan desain usability ada di
+`docs/performa-usability.md`.
 
 ## Catatan metodologis
 

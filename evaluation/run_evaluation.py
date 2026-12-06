@@ -102,6 +102,75 @@ def preview(text: str, limit: int = 240) -> str:
     return cleaned if len(cleaned) <= limit else f"{cleaned[:limit]}…"
 
 
+FIXED_MODALITY_BASELINES = (
+    ("text", "Statis: selalu text"),
+    ("voice", "Statis: selalu voice"),
+    ("avatar", "Statis: selalu avatar"),
+)
+
+
+def compute_baselines(scored: list[dict[str, Any]]) -> dict[str, Any]:
+    """Akurasi sistem manual/statis pada label skenario yang sama.
+
+    Baseline ini tidak memanggil engine. Dua bentuk yang dihitung:
+    - `static_input`: sistem tidak pernah berpindah modalitas.
+    - `always_<modalitas>`: sistem memakai satu modalitas untuk semua input.
+    """
+    total = len(scored)
+    if total == 0:
+        return {
+            "scored_scenarios": 0,
+            "systems": [],
+            "static_input_switch_accuracy": None,
+        }
+
+    def entry(baseline_id: str, label: str, correct: int) -> dict[str, Any]:
+        return {
+            "id": baseline_id,
+            "label": label,
+            "correct": correct,
+            "total": total,
+            "accuracy": round(correct / total, 4),
+        }
+
+    systems = [
+        entry(
+            "static_input",
+            "Statis: pertahankan modalitas input (tanpa switch)",
+            sum(
+                1
+                for record in scored
+                if record.get("input_modality") == record.get("expected_modality")
+            ),
+        )
+    ]
+    for modality, label in FIXED_MODALITY_BASELINES:
+        systems.append(
+            entry(
+                f"always_{modality}",
+                label,
+                sum(
+                    1
+                    for record in scored
+                    if record.get("expected_modality") == modality
+                ),
+            )
+        )
+
+    # Sistem statis tidak pernah melaporkan switch, jadi deteksinya benar hanya
+    # pada skenario yang memang tidak membutuhkan perpindahan modalitas.
+    no_switch_needed = sum(
+        1
+        for record in scored
+        if record.get("expected_modality") == record.get("input_modality")
+    )
+    return {
+        "scored_scenarios": total,
+        "systems": systems,
+        "static_input_switch_accuracy": round(no_switch_needed / total, 4),
+    }
+
+
 def run_scenario(
     scenario: dict[str, Any],
     *,
@@ -337,6 +406,7 @@ def analyze(records: list[dict[str, Any]], health: dict[str, Any], args: argpars
             }
             for field, values in field_totals.items()
         },
+        "baselines": compute_baselines(scored),
         "confusion_matrix": dict(sorted(confusion.items())),
         "context_distribution": context_distribution,
         "latency_ms": {
@@ -375,6 +445,10 @@ def render_markdown(result: dict[str, Any]) -> str:
     summary = analysis["summary"]
     run = analysis["run"]
     health = run["health"]
+    baselines = analysis.get("baselines") or {}
+    scored_total = baselines.get("scored_scenarios") or sum(
+        1 for record in records if record.get("expected_modality") is not None
+    )
 
     def pct(value: float | None) -> str:
         return "—" if value is None else f"{value * 100:.1f}%"
@@ -414,6 +488,34 @@ def render_markdown(result: dict[str, Any]) -> str:
                 ["Baris evaluation_log tersimpan", f"{summary['evaluation_log_written']}/{run['completed']}"],
             ],
         ),
+        "",
+        "## Perbandingan baseline statis",
+        "",
+        markdown_table(
+            ["Sistem", "Akurasi modalitas", "Benar/Total"],
+            [
+                *[
+                    [
+                        item["label"],
+                        pct(item["accuracy"]),
+                        f"{item['correct']}/{item['total']}",
+                    ]
+                    for item in baselines.get("systems", [])
+                ],
+                [
+                    "Adaptif DISIAI (run ini)",
+                    pct(summary["modality_accuracy"]),
+                    f"{sum(1 for record in records if record.get('modality_correct') is True)}"
+                    f"/{scored_total}",
+                ],
+            ],
+        ),
+        "",
+        "Catatan: baseline statis tidak memanggil engine dan dihitung dari label "
+        "skenario ber-label yang sama, sehingga tidak memiliki latensi rekomendasi. "
+        "Baseline \"pertahankan input\" tidak pernah mendeteksi switch, sehingga "
+        "akurasi deteksi switch-nya "
+        f"{pct(baselines.get('static_input_switch_accuracy'))}.",
         "",
         "## Latensi (ms)",
         "",

@@ -7,6 +7,10 @@ diekspor ke SVG/PNG (lihat bagian **Ekspor** di bawah).
 Versi SVG siap pakai sudah ada di `docs/switch-mechanism.svg` dan
 `docs/system-flow.svg`.
 
+Model skor formal, pseudocode, dan diagram decision engine ada di
+`docs/decision-engine.md`. Daftar variabel konteks dan skenario penggunaan ada
+di `docs/variabel-konteks.md`.
+
 ## 1. Mekanisme deteksi dan eksekusi switch
 
 Poin penting: **switch terdeteksi** kalau `recommended_modality != input_modality`.
