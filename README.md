@@ -67,13 +67,14 @@ dilengkapi catatan pembicara): `docs/presentation/README.md`. Sumbernya
 6. `GET /evaluations` dipakai runner Tahap 5 untuk mengambil
    `switching_latency_ms` dan keputusan user.
 
-Diagram mekanisme switch dan alur sistem: `DIAGRAMS.md` (sumber Mermaid) dan
-`docs/switch-mechanism.svg` / `docs/system-flow.svg` (versi siap pakai).
-Model skor formal: `docs/decision-engine.md`. Daftar variabel konteks dan
-skenario penggunaan: `docs/variabel-konteks.md`. Penjelasan sumber
-input/output dan tanya-jawab bimbingan: `docs/sistem-detail.md`. Kebutuhan
-produk revisi 2: `docs/prd.md`. Arsitektur dan tabel perbandingan tools:
-`docs/arsitektur.md`.
+Diagram mekanisme switch dan alur sistem: `DIAGRAMS.md` (sumber Mermaid).
+Ringkasan teknis untuk konsultasi bimbingan, lengkap dengan diagram, tabel
+bobot, contoh hitung, dan usulan revisi switching: `docs/ringkasan-teknis.md`
+(PDF: `docs/ringkasan-teknis.pdf`). Model skor formal: `docs/decision-engine.md`.
+Daftar variabel konteks dan skenario penggunaan: `docs/variabel-konteks.md`.
+Penjelasan sumber input/output dan tanya-jawab bimbingan:
+`docs/sistem-detail.md`. Kebutuhan produk revisi 2: `docs/prd.md`. Arsitektur
+dan tabel perbandingan tools: `docs/arsitektur.md`.
 
 ## Evaluasi Tahap 5
 
