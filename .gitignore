@@ -24,5 +24,8 @@
 .DS_Store
 Thumbs.db
 
+# Pratinjau lokal (bukan bagian repo)
+.opencode-preview/
+
 # Backup history git frontend lama (tidak ikut di-push)
 disiai-frontend/.git-frontend-backup/

@@ -29,8 +29,10 @@ batasan yang relevan. Angka pada slide 11 berasal dari
 
 - Avatar masih **mock on-demand**, bukan video call real-time atau SadTalker
   penuh. Slide 8 menyebutkan ini secara eksplisit.
-- Rekomendasi tidak pernah dieksekusi otomatis. Slide 9–10 menunjukkan
-  penolakan (`reject`) yang tidak mengubah modalitas.
+- Jalur rekomendasi tidak dieksekusi otomatis; slide 9–10 menunjukkan
+  penolakan (`reject`) yang tidak mengubah modalitas. Auto-switch hanya ada di
+  jalur eskalasi setelah 5 respons tidak memuaskan, dan tidak ditampilkan di
+  slideshow ini.
 - Metrik performa masih **in-sample** (15 skenario berlabel). Usability testing
   dengan pengguna belum dijalankan.
 - Slideshow ini bukan rekaman interaksi kontinu. Untuk video dengan narasi,
@@ -58,6 +60,57 @@ python scripts/build_demo_video.py `
 Screenshot tidak disimpan di repo. Isinya percakapan sintetis dari prototipe;
 jangan memakai tangkapan layar yang memuat data pribadi, riwayat chat nyata,
 atau kredensial.
+
+## Segmen hasil evaluasi (2:05–2:35)
+
+Aset 30 detik untuk sisipan segmen hasil pengujian pada video 3 menit:
+
+| Berkas | Isi |
+|---|---|
+| `results-segment-2m05-2m35.mp4` | 1920×1080, 30 fps, 30,0 dtk, dengan narasi Bahasa Indonesia |
+| `results-segment-2m05-2m35-silent.mp4` | Visual sama, tanpa audio — untuk voice-over sendiri |
+| `results-segment-preview.png` | Contact sheet 6 frame untuk cek cepat |
+
+Alur visual:
+
+| Waktu | Isi |
+|---|---|
+| 0–7 dtk | **15/15** rekomendasi sesuai skenario uji + ring 100%, label *in-sample* |
+| 7–12 dtk | **18/18** keputusan HITL tercatat (grid 18 titik), 13 diterima · 5 ditolak |
+| 12–16 dtk | Latensi `/recommend` **11,96 dtk**; median 11,72 · p95 17,14 · maks 19,96 |
+| 16–23 dtk | Baseline: tanpa switch 13,3%, satu modalitas 33,3%, DISIAI 100% |
+| 23–30 dtk | Potongan poster A4 + tiga tangkapan layar prototipe + catatan keterbatasan |
+
+Narasi memakai kalimat naskah sebagai pembuka, lalu tiga kalimat fakta dari
+`evaluation/results/latest.json` agar segmen 30 detik tidak kosong:
+
+1. “Hasil pengujian awal: lima belas dari lima belas rekomendasi sesuai skenario uji.”
+2. “Delapan belas dari delapan belas keputusan tercatat.”
+3. “Rata-rata rekomendasi memakan sekitar dua belas detik.”
+4. “Sebagai pembanding, sistem tanpa perpindahan hanya benar tiga belas koma tiga persen.”
+5. “Angka ini masih uji awal, bukan generalisasi.”
+
+Angka 100% tetap **in-sample** (15 skenario berlabel). Jangan menghapus label itu
+atau mengubahnya menjadi klaim generalisasi. Usability testing belum dijalankan,
+jadi segmen ini tidak memuat angka usability. Tangkapan layar memakai percakapan
+sintetis, bukan data responden.
+
+Build ulang:
+
+```powershell
+python -m pip install pillow numpy edge-tts imageio-ffmpeg
+python scripts/build_results_clip.py
+```
+
+Edge-TTS butuh internet. Untuk visual tanpa narasi saja:
+
+```powershell
+python scripts/build_results_clip.py --no-voice
+```
+
+Sumber visual: `docs/poster/poster-a4.png` dan
+`docs/poster/assets/ui-voice.png`, `ui-avatar.png`, `ui-text.png`. Palet dan font
+(Montserrat + Poppins) sama dengan poster.
 
 ## Catatan git
 

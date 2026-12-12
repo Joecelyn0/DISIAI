@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     tts_voice: str = "id-ID-GadisNeural"
     tts_rate: str = "+0%"
 
+    # Interaction quality / automatic escalation.
+    # Qwen menilai kepuasan pengguna terhadap jawaban sebelumnya. Bila lima
+    # respons berturut-turut dinilai tidak memuaskan, sistem otomatis naik satu
+    # tingkat modalitas (text -> voice -> avatar) dan mencatatnya.
+    interaction_use_llm: bool = True
+    interaction_auto_switch_enabled: bool = True
+    interaction_dissatisfaction_threshold: int = 5
+
     # Avatar.
     sadtalker_enabled: bool = False
     sadtalker_bin: str = ""

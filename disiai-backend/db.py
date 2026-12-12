@@ -27,7 +27,13 @@ except ImportError:  # pragma: no cover - depends on local environment
 DIALECT = "postgres" if settings.database_url else "sqlite"
 SCHEMA = settings.postgres_schema.strip() or "disiai"
 
-_TABLE_NAMES = ("conversations", "messages", "preferences", "evaluation_log")
+_TABLE_NAMES = (
+    "conversations",
+    "messages",
+    "preferences",
+    "interaction_state",
+    "evaluation_log",
+)
 
 
 def _qualified(name: str) -> str:

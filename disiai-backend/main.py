@@ -25,9 +25,11 @@ from engine import (
 )
 from extractor import extract_context
 from handlers import avatar_sadtalker, text_qwen, voice_whisper
+from interaction import evaluate_interaction
 from logger import get_evaluation_logs, log_evaluation
 from memory import (
     build_context_summary,
+    get_interaction_state,
     get_message,
     get_messages,
     get_preference,
@@ -35,6 +37,7 @@ from memory import (
     list_conversations,
     record_preference,
     save_message,
+    set_interaction_modality,
     update_message_metadata,
 )
 
@@ -115,6 +118,11 @@ class SwitchConfirmRequest(BaseModel):
     decision: Literal["accept", "reject"]
 
 
+class InteractionUndoRequest(BaseModel):
+    conversation_id: str
+    to_modality: Modality
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
@@ -128,6 +136,12 @@ def health() -> dict[str, Any]:
         "database": db.display_name(),
         "database_ready": db.is_ready(),
         "mock_video_ready": settings.resolve_path(settings.mock_video_path).exists(),
+        "interaction_auto_switch_enabled": bool(
+            settings.interaction_auto_switch_enabled
+        ),
+        "interaction_dissatisfaction_threshold": int(
+            settings.interaction_dissatisfaction_threshold
+        ),
     }
 
 
@@ -180,6 +194,18 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
     switch_detected = to_modality != from_modality
     explicit_modality = detect_explicit_modality(request.text)
 
+    # Revisi bimbingan 3: nilai reaksi pengguna terhadap jawaban sebelumnya.
+    # Ini satu-satunya jalur yang boleh mengubah modalitas tanpa HITL, dan hanya
+    # setelah ambang ketidakpuasan berulang tercapai.
+    interaction = evaluate_interaction(
+        request.conversation_id,
+        user_text=request.text,
+        current_modality=request.input_modality,
+        use_llm=request.use_llm,
+        bandwidth=context.bandwidth,
+    )
+    auto_switch = interaction.get("auto_switch")
+
     message_id = save_message(
         conversation_id=request.conversation_id,
         role="user",
@@ -188,6 +214,8 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
         metadata={
             "detected_context": context.as_dict(),
             "recommendation": suggestion.model_dump(mode="json"),
+            "scenario_scores": suggestion.scenario_scores,
+            "active_scenarios": suggestion.active_scenarios,
             "recommended_at_ms": int(time.time() * 1000),
             "input_modality": from_modality,
             "modality_switch_detected": switch_detected,
@@ -196,12 +224,17 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
             "explicit_modality": (
                 explicit_modality.value if explicit_modality is not None else None
             ),
+            "interaction": interaction,
+            "auto_switch": auto_switch,
         },
     )
     return {
         "conversation_id": request.conversation_id,
         "message_id": message_id,
         "current_modality": from_modality,
+        "active_modality": (
+            auto_switch["to_modality"] if auto_switch else from_modality
+        ),
         "detected_context": context.as_dict(),
         "recommended_modality": to_modality,
         "modality_switch_detected": switch_detected,
@@ -213,7 +246,12 @@ def recommend_endpoint(request: RecommendRequest) -> dict[str, Any]:
         "reason": suggestion.reason,
         "confidence": suggestion.confidence,
         "scores": suggestion.scores,
-        "requires_user_confirmation": True,
+        "scenario_scores": suggestion.scenario_scores,
+        "active_scenarios": suggestion.active_scenarios,
+        "escalation_level": suggestion.escalation_level,
+        "interaction": interaction,
+        "auto_switch": auto_switch,
+        "requires_user_confirmation": auto_switch is None,
     }
 
 
@@ -307,16 +345,57 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
 
     if accepted:
         record_preference(request.conversation_id, target.value)
+        previous_active = str(metadata.get("input_modality", "text"))
+        auto_switch_meta = metadata.get("auto_switch") or {}
+        set_interaction_modality(
+            request.conversation_id,
+            target.value,
+            reset_streak=(
+                target.value != previous_active
+                or bool(auto_switch_meta.get("applied"))
+            ),
+        )
+
+    interaction = metadata.get("interaction") or {}
+    auto_switch = metadata.get("auto_switch") or {}
+    if interaction.get("satisfaction"):
+        satisfaction = interaction["satisfaction"]
+        context.signals = [
+            *context.signals,
+            f"interaction:satisfaction={satisfaction.get('label')}",
+            f"interaction:streak={interaction.get('dissatisfaction_streak')}",
+        ]
+    if auto_switch.get("applied"):
+        context.signals = [
+            *context.signals,
+            (
+                "interaction:auto_switch="
+                f"{auto_switch.get('from_modality')}->{auto_switch.get('to_modality')}"
+            ),
+        ]
 
     save_message(
         conversation_id=request.conversation_id,
         role="assistant",
         modality=target.value,
         content=answer,
-        metadata={"media": media, "context_summary": context_summary},
+        metadata={
+            "media": media,
+            "context_summary": context_summary,
+            "interaction": interaction,
+            "auto_switch": auto_switch,
+        },
     )
 
     latency_ms = int(max(0, time.time() * 1000 - recommended_at))
+    reason = suggestion.reason
+    if auto_switch.get("applied"):
+        reason += (
+            " Auto-switch eskalasi: "
+            f"{auto_switch.get('from_modality')} -> {auto_switch.get('to_modality')} "
+            f"setelah {auto_switch.get('trigger_streak')} respons tidak memuaskan."
+        )
+
     evaluation_id = _log_with_connection(
         conversation_id=request.conversation_id,
         detected_context=context.as_dict(),
@@ -324,11 +403,16 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
         user_decision=request.decision,
         switching_latency_ms=latency_ms,
         target_modality=target.value,
-        reason=suggestion.reason,
+        reason=reason,
         confidence=suggestion.confidence,
-        modality_switch_detected=bool(metadata.get("modality_switch_detected", False)),
-        from_modality=metadata.get("from_modality"),
-        to_modality=metadata.get("to_modality"),
+        modality_switch_detected=(
+            bool(metadata.get("modality_switch_detected", False))
+            or bool(auto_switch.get("applied"))
+        ),
+        from_modality=(
+            auto_switch.get("from_modality") or metadata.get("from_modality")
+        ),
+        to_modality=(auto_switch.get("to_modality") or metadata.get("to_modality")),
     )
 
     return {
@@ -340,6 +424,7 @@ def confirm(request: ConfirmRequest) -> dict[str, Any]:
         "context_summary": context_summary,
         "evaluation_id": evaluation_id,
         "switching_latency_ms": latency_ms,
+        "auto_switch": auto_switch,
     }
 
 
@@ -447,6 +532,7 @@ def switch_confirm(request: SwitchConfirmRequest) -> dict[str, Any]:
 
     if accepted:
         record_preference(request.conversation_id, target.value)
+        set_interaction_modality(request.conversation_id, target.value)
 
     requested_at_ms = int(metadata.get("requested_at_ms", time.time() * 1000))
     latency_ms = int(max(0, time.time() * 1000 - requested_at_ms))
@@ -484,6 +570,58 @@ def switch_confirm(request: SwitchConfirmRequest) -> dict[str, Any]:
         "to_modality": to_modality.value,
         "evaluation_id": evaluation_id,
         "switching_latency_ms": latency_ms,
+    }
+
+
+@app.get("/interaction/state")
+def interaction_state(conversation_id: str) -> dict[str, Any]:
+    """Expose the current satisfaction streak for debugging and the demo UI."""
+    state = get_interaction_state(conversation_id)
+    return {
+        "conversation_id": conversation_id,
+        "state": state,
+        "threshold": int(settings.interaction_dissatisfaction_threshold),
+        "auto_switch_enabled": bool(settings.interaction_auto_switch_enabled),
+    }
+
+
+@app.post("/interaction/undo")
+def interaction_undo(request: InteractionUndoRequest) -> dict[str, Any]:
+    """Undo an automatic escalation by restoring the previous modality."""
+    state = get_interaction_state(request.conversation_id) or {}
+    from_modality = str(state.get("modality", "text"))
+    target = request.to_modality.value
+    if from_modality != target:
+        latest = get_messages(request.conversation_id, limit=1)
+        detected_context: dict[str, Any] = {}
+        if latest:
+            detected_context = latest[-1].get("metadata", {}).get(
+                "detected_context", {}
+            )
+        _log_with_connection(
+            conversation_id=request.conversation_id,
+            detected_context=detected_context,
+            recommended_modality=from_modality,
+            user_decision="undo",
+            switching_latency_ms=0,
+            target_modality=target,
+            reason=(
+                "Pengguna membatalkan auto-switch eskalasi: "
+                f"{from_modality} -> {target}."
+            ),
+            confidence=1.0,
+            modality_switch_detected=True,
+            from_modality=from_modality,
+            to_modality=target,
+        )
+    set_interaction_modality(request.conversation_id, target)
+    return {
+        "conversation_id": request.conversation_id,
+        "active_modality": target,
+        "message": (
+            "Eskalasi otomatis dibatalkan. Mode kembali ke "
+            f"{target}."
+        ),
     }
 
 

@@ -161,8 +161,9 @@ kode di atas, lalu **Export SVG/PNG**.
 
 ## Catatan untuk skripsi
 
-- Istilah "switching otomatis" berarti engine mendeteksi dan merekomendasikan
-  secara otomatis. Eksekusi perpindahan tetap lewat persetujuan manusia.
+- Istilah "switching otomatis" punya dua lapis: jalur normal mendeteksi dan
+  merekomendasikan (eksekusi lewat persetujuan manusia); jalur eskalasi boleh
+  berinisiatif setelah 5 respons tidak memuaskan, dengan log dan opsi undo.
 - Mode avatar masih video mock on-demand; SadTalker/real-time video call masuk
   scope lanjutan.
 - `E03_conflict` adalah contoh nyata engine merekomendasikan avatar sementara

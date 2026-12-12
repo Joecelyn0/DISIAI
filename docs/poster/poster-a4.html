@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Poster DISIAI — A4</title>
+<style>
+  @font-face { font-family: "Montserrat"; src: url("assets/fonts/Montserrat.ttf") format("truetype"); font-weight: 100 900; }
+  @font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-Regular.ttf") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 500; }
+  @font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-SemiBold.ttf") format("truetype"); font-weight: 600; }
+  @font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-Bold.ttf") format("truetype"); font-weight: 700; }
+  @font-face { font-family: "Poppins"; src: url("assets/fonts/Poppins-ExtraBold.ttf") format("truetype"); font-weight: 800; }
+
+  :root{
+    --bg:#f3faff;
+    --blue:#3477c6;
+    --navy:#214d81;
+    --ink:#181d49;
+    --orange:#ffb400;
+    --orange-deep:#f59a00;
+    --muted:#4d6378;
+    --card:#ffffff;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ background:#dfe9f3; }
+  body{ font-family:"Poppins", sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+
+  .page{
+    position:relative;
+    width:2480px; height:3508px;
+    background:var(--bg);
+    overflow:hidden;
+    display:flex; flex-direction:column;
+  }
+  .page::before{
+    content:""; position:absolute; right:-380px; top:-420px;
+    width:1400px; height:1400px; border-radius:50%;
+    background:radial-gradient(circle at 40% 45%, rgba(52,119,198,.20), rgba(52,119,198,0) 62%);
+    pointer-events:none;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{ position:relative; height:770px; padding:96px 170px 0; flex:0 0 auto; z-index:2; }
+
+  .univ{ display:flex; align-items:center; gap:26px; }
+  .logo-tile{
+    width:104px; height:104px; border-radius:22px;
+    background:#fff; border:3px solid rgba(52,119,198,.28);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--blue); font-family:"Montserrat"; font-weight:800; font-size:26px; letter-spacing:1px;
+    box-shadow:0 10px 26px rgba(33,77,129,.10);
+  }
+  .logo-tile span{ font-size:15px; letter-spacing:3px; font-weight:600; opacity:.75; margin-top:2px; }
+  .univ-txt .l1{
+    font-family:"Montserrat"; font-weight:800; font-size:33px; letter-spacing:3.2px;
+    color:var(--navy); text-transform:uppercase;
+  }
+  .univ-txt .l2{
+    font-size:26px; letter-spacing:1.2px; color:var(--muted); margin-top:2px;
+  }
+
+  .kicker{
+    display:inline-flex; align-items:center; gap:14px; margin-top:52px;
+    background:var(--orange); color:#3b2a00;
+    font-family:"Montserrat"; font-weight:800; font-size:25px; letter-spacing:2.6px;
+    padding:10px 26px 12px; border-radius:999px; text-transform:uppercase;
+  }
+  .kicker::before{ content:""; width:12px; height:12px; border-radius:50%; background:#3b2a00; }
+
+  h1{
+    font-family:"Montserrat"; font-weight:900; font-size:300px; line-height:.88;
+    letter-spacing:10px; color:var(--ink); margin-top:20px;
+  }
+  h1 em{ font-style:normal; color:var(--blue); }
+  .subtitle{
+    margin-top:24px; max-width:1240px;
+    font-family:"Montserrat"; font-weight:700; font-size:43px; line-height:1.3;
+    letter-spacing:1.2px; color:var(--navy); text-transform:uppercase;
+  }
+
+  .hero{
+    position:absolute; top:60px; right:118px; width:840px;
+    border-radius:30px; padding:12px; background:#fff;
+    box-shadow:0 34px 70px rgba(24,29,73,.20), 0 6px 16px rgba(24,29,73,.08);
+    transform:rotate(-2.2deg);
+    border:1px solid rgba(33,77,129,.10);
+  }
+  .hero img{ display:block; width:100%; border-radius:20px; }
+  .hero .tag{
+    position:absolute; left:26px; bottom:-22px;
+    background:var(--navy); color:#fff; font-family:"Montserrat"; font-weight:800;
+    font-size:20px; letter-spacing:2px; padding:10px 20px; border-radius:999px;
+    box-shadow:0 10px 22px rgba(24,29,73,.25);
+  }
+
+  /* ---------- STRIP ---------- */
+  .strip{
+    flex:0 0 auto; height:34px; background:var(--blue);
+    display:flex; align-items:center; justify-content:flex-start; gap:34px;
+    padding-left:170px;
+    color:#fff; font-family:"Montserrat"; font-weight:700; font-size:19px; letter-spacing:3.4px;
+    text-transform:uppercase;
+  }
+  .strip i{ font-style:normal; opacity:.55; }
+
+  /* ---------- INTRO ---------- */
+  .intro{ flex:0 0 auto; padding:62px 170px 0; text-align:center; }
+  .intro h2{
+    font-family:"Montserrat"; font-weight:900; font-size:58px; letter-spacing:3px;
+    color:var(--navy); text-transform:uppercase;
+  }
+  .rule{ width:170px; height:9px; border-radius:99px; background:var(--orange); margin:16px auto 30px; }
+  .intro p{
+    font-size:40px; line-height:1.52; color:#26364a; max-width:2070px; margin:0 auto;
+    text-align:justify; text-align-last:center;
+  }
+  .intro p b{ color:var(--navy); font-weight:600; }
+
+  /* ---------- COLUMNS ---------- */
+  .cols{ flex:1 1 auto; display:flex; gap:78px; padding:56px 170px 0; align-items:flex-start; }
+  .left{ width:960px; flex:0 0 auto; }
+  .right{ width:1104px; flex:0 0 auto; }
+
+  .sec{ display:flex; align-items:center; gap:18px; margin-bottom:26px; }
+  .sec .bar{ width:11px; height:52px; border-radius:99px; background:var(--orange); }
+  .sec h3{
+    font-family:"Montserrat"; font-weight:900; font-size:47px; letter-spacing:2.4px;
+    color:var(--navy); text-transform:uppercase;
+  }
+  .sec.small h3{ font-size:40px; }
+
+  ul.goals{ list-style:none; display:flex; flex-direction:column; gap:22px; }
+  ul.goals li{ position:relative; padding-left:35px; font-size:38px; line-height:1.4; color:#26364a; }
+  ul.goals li::before{
+    content:""; position:absolute; left:0; top:16px; width:17px; height:17px; border-radius:50%;
+    background:var(--blue);
+  }
+  ul.goals li b{ font-weight:600; color:var(--navy); }
+
+  .adv{ display:flex; flex-direction:column; gap:24px; }
+  .adv .item{ position:relative; padding-left:34px; }
+  .adv .item::before{
+    content:""; position:absolute; left:0; top:12px; width:16px; height:16px;
+    background:var(--orange); transform:rotate(45deg); border-radius:3px;
+  }
+  .adv .item h4{
+    font-family:"Montserrat"; font-weight:800; font-size:31px; letter-spacing:1.6px;
+    color:var(--ink); text-transform:uppercase;
+  }
+  .adv .item p{ font-size:34px; line-height:1.38; color:#3b4d61; margin-top:4px; }
+
+  .steps{ display:flex; flex-direction:column; gap:25px; }
+  .steps .step{ display:flex; gap:20px; }
+  .steps .num{
+    flex:0 0 auto; width:54px; height:54px; border-radius:50%;
+    background:var(--navy); color:#fff; font-family:"Montserrat"; font-weight:800;
+    font-size:29px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 18px rgba(33,77,129,.28);
+  }
+  .steps .txt{ font-size:35px; line-height:1.38; color:#26364a; padding-top:4px; }
+  .steps .txt b{ color:var(--ink); font-weight:600; }
+
+  .shot{
+    margin-top:34px; background:#fff; border-radius:26px; padding:12px;
+    box-shadow:0 24px 54px rgba(24,29,73,.16);
+    border:1px solid rgba(33,77,129,.10); position:relative;
+  }
+  .shot img{ display:block; width:100%; border-radius:18px; }
+  .shot .cap{
+    position:absolute; right:22px; bottom:20px; background:var(--blue); color:#fff;
+    font-family:"Montserrat"; font-weight:700; font-size:18px; letter-spacing:1.6px;
+    padding:8px 18px; border-radius:999px; text-transform:uppercase;
+  }
+
+  .note{
+    margin-top:46px; background:#fff; border-radius:22px; padding:28px 30px 30px;
+    border-left:12px solid var(--orange);
+    box-shadow:0 16px 36px rgba(24,29,73,.10);
+  }
+  .note h4{
+    font-family:"Montserrat"; font-weight:800; font-size:27px; letter-spacing:2px;
+    color:var(--orange-deep); text-transform:uppercase; margin-bottom:10px;
+  }
+  .note p{ font-size:31px; line-height:1.42; color:#3b4d61; }
+
+  /* ---------- STATS ---------- */
+  .stats{
+    flex:0 0 auto; margin:0 170px 40px; background:#fff; border-radius:26px;
+    padding:34px 30px; display:flex; align-items:stretch; gap:0;
+    box-shadow:0 20px 46px rgba(24,29,73,.12);
+    border:1px solid rgba(33,77,129,.08);
+  }
+  .stats .cell{ flex:1; text-align:center; padding:0 22px; position:relative; }
+  .stats .cell + .cell::before{
+    content:""; position:absolute; left:0; top:6px; bottom:6px; width:2px;
+    background:rgba(33,77,129,.14);
+  }
+  .stats .big{
+    font-family:"Montserrat"; font-weight:900; font-size:82px; line-height:1;
+    color:var(--navy); letter-spacing:0;
+  }
+  .stats .big small{ font-size:44px; font-weight:800; color:var(--orange-deep); }
+  .stats .lbl{ font-size:28px; line-height:1.3; color:#3b4d61; margin-top:10px; }
+  .stats .sub{ font-size:22px; color:#77879a; margin-top:6px; letter-spacing:.4px; }
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    flex:0 0 auto; height:238px; background:var(--blue); color:#fff;
+    display:flex; align-items:center; gap:44px; padding:0 170px; position:relative;
+  }
+  footer::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:34px; background:var(--orange);
+  }
+  .fcode{
+    flex:0 0 auto; width:128px; height:128px; border-radius:24px; background:rgba(255,255,255,.14);
+    border:2px solid rgba(255,255,255,.45);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:"Montserrat"; font-weight:900; font-size:34px; letter-spacing:1px;
+  }
+  .fcode span{ font-size:17px; font-weight:600; letter-spacing:2.4px; opacity:.85; margin-top:2px; }
+  .fbody{ flex:1; }
+  .fbody .names{
+    font-family:"Montserrat"; font-weight:800; font-size:38px; letter-spacing:.6px;
+  }
+  .fbody .sup{ font-size:30px; margin-top:8px; opacity:.95; }
+  .fbody .aff{ font-size:24px; margin-top:8px; opacity:.75; letter-spacing:.4px; }
+  .flogo{ flex:0 0 auto; text-align:right; }
+  .flogo .box{
+    width:150px; height:96px; border-radius:16px; background:rgba(255,255,255,.12);
+    border:2px dashed rgba(255,255,255,.55); display:flex; align-items:center; justify-content:center;
+    font-family:"Montserrat"; font-weight:800; font-size:20px; letter-spacing:2.4px;
+  }
+  .flogo .cap{ font-size:20px; opacity:.8; margin-top:8px; letter-spacing:1.4px; }
+
+  /* ---------- PRINT (A4 vector PDF) ---------- */
+  @media print{
+    @page{ size:210mm 297mm; margin:0; }
+    html,body{ width:210mm; height:297mm; background:#fff; overflow:hidden; }
+    .page{ transform:scale(0.32001); transform-origin:top left; }
+    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="univ">
+      <div class="logo-tile">LOGO<span>KAMPUS</span></div>
+      <div class="univ-txt">
+        <div class="l1">Universitas [Nama Kampus]</div>
+        <div class="l2">Fakultas Teknik &middot; Program Studi [Nama Prodi]</div>
+      </div>
+    </div>
+
+    <div class="kicker">Prototipe Skripsi &middot; 2026</div>
+
+    <h1>DISI<em>AI</em></h1>
+    <div class="subtitle">Chat multimodal adaptif dengan rekomendasi modalitas dan kendali manusia</div>
+
+    <div class="hero">
+      <img src="assets/ui-voice.png" alt="Antarmuka DISIAI menampilkan rekomendasi modalitas suara">
+      <div class="tag">Rekomendasi + HITL</div>
+    </div>
+  </header>
+
+  <div class="strip">
+    <span>Teks</span><i>&#9670;</i><span>Suara</span><i>&#9670;</i><span>Avatar</span>
+    <i>&#9670;</i><span>Accept / Reject</span><i>&#9670;</i><span>Terlacak</span>
+  </div>
+
+  <section class="intro">
+    <h2>Latar Belakang</h2>
+    <div class="rule"></div>
+    <p>
+      Antarmuka chat umumnya memaksa <b>satu modalitas untuk semua situasi</b>. Membaca teks panjang
+      saat menyetir, mendengarkan suara di ruang publik, atau menunggu avatar saat butuh jawaban cepat
+      adalah bentuk ketidakcocokan modalitas. DISIAI membaca konteks pesan dan kondisi pengguna, lalu
+      <b>merekomendasikan modalitas yang lebih sesuai</b> &mdash; tanpa mengambil alih keputusan.
+    </p>
+  </section>
+
+  <section class="cols">
+    <div class="left">
+      <div class="sec"><span class="bar"></span><h3>Tujuan</h3></div>
+      <ul class="goals">
+        <li>Membangun prototipe chat multimodal <b>teks, suara, dan avatar</b> yang adaptif terhadap konteks.</li>
+        <li>Menempatkan keputusan pindah modalitas pada pengguna lewat <b>accept / reject (HITL)</b>.</li>
+        <li>Mengukur akurasi rekomendasi, latensi, dan kelengkapan log keputusan.</li>
+      </ul>
+
+      <div class="sec" style="margin-top:54px"><span class="bar"></span><h3>Keunggulan</h3></div>
+      <div class="adv">
+        <div class="item">
+          <h4>Rekomendasi Berbasis Konteks</h4>
+          <p>Intent, urgensi, situasi, bandwidth, dan kenyamanan mengetik menjadi dasar skor.</p>
+        </div>
+        <div class="item">
+          <h4>Kendali + Eskalasi Berbatas</h4>
+          <p>Rekomendasi dijalankan setelah persetujuan. Setelah 5 respons tidak memuaskan, sistem naik satu tingkat dengan notifikasi dan undo.</p>
+        </div>
+        <div class="item">
+          <h4>Tiga Modalitas</h4>
+          <p>Teks, suara (TTS), dan avatar demo dalam satu percakapan yang konsisten.</p>
+        </div>
+        <div class="item">
+          <h4>Jejak Keputusan</h4>
+          <p>Setiap rekomendasi dan keputusan tercatat di evaluation_log.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <h4>Batasan</h4>
+        <p>Avatar masih <b>mock on-demand</b>; akurasi 100% masih <b>in-sample</b> (15 skenario berlabel);
+        auto-switch baru diuji <b>3/3 kasus</b> dengan fallback leksikon; usability testing belum dijalankan.</p>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="sec"><span class="bar"></span><h3>Cara Kerja</h3></div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div class="txt">Pengguna mengirim <b>teks atau transkrip suara</b>, bersama mode aktif dan bandwidth.</div></div>
+        <div class="step"><div class="num">2</div><div class="txt">Qwen mengekstrak <b>intent, urgensi, dan situasi</b>; guardrail deterministik mengoreksi kata kunci eksplisit.</div></div>
+        <div class="step"><div class="num">3</div><div class="txt">Engine memberi <b>skor teks, suara, dan avatar</b>; skor tertinggi menjadi rekomendasi.</div></div>
+        <div class="step"><div class="num">4</div><div class="txt">Pengguna <b>menerima atau menolak</b>. Setelah 5 respons tidak memuaskan, sistem <b>naik satu tingkat otomatis</b> dengan notifikasi dan undo.</div></div>
+        <div class="step"><div class="num">5</div><div class="txt">Jawaban dan media dieksekusi, lalu <b>keputusan dicatat</b> di evaluation_log.</div></div>
+      </div>
+
+      <div class="shot">
+        <img src="assets/ui-avatar.png" alt="Antarmuka DISIAI menampilkan rekomendasi avatar">
+        <div class="cap">Rekomendasi &rarr; persetujuan &rarr; eksekusi</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="cell">
+      <div class="big">15<small>/15</small></div>
+      <div class="lbl">Akurasi routing</div>
+      <div class="sub">15 skenario berlabel &middot; in-sample</div>
+    </div>
+    <div class="cell">
+      <div class="big">18<small>/18</small></div>
+      <div class="lbl">Keputusan HITL tercatat</div>
+      <div class="sub">jalur rekomendasi normal</div>
+    </div>
+    <div class="cell">
+      <div class="big">11,96<small>s</small></div>
+      <div class="lbl">Rata-rata /recommend</div>
+      <div class="sub">run 2 Desember 2026</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="fcode">B<span>KELOMPOK</span></div>
+    <div class="fbody">
+      <div class="names">[Nama Peneliti] &nbsp;&middot;&nbsp; [Nama Peneliti]</div>
+      <div class="sup">Dosen Pembimbing: [Nama Dosen Pembimbing]</div>
+      <div class="aff">Program Studi [Nama Prodi] &middot; Fakultas Teknik &middot; Universitas [Nama Kampus] &middot; 2026</div>
+    </div>
+    <div class="flogo">
+      <div class="box">LOGO</div>
+      <div class="cap">KAMPUS</div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

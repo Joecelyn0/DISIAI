@@ -10,6 +10,9 @@ usability tidak boleh diisi dengan rekaan.
 - Model: `qwen2.5:3b-instruct` (Ollama)
 - Database: `postgres`
 - Skenario: 18 (15 berlabel, 3 eksploratif)
+- Catatan: run ini terjadi **sebelum** classifier kepuasan dan jalur
+  auto-switch revisi 3 aktif penuh. Angka akurasi/latensi di bawah tetap
+  dilaporkan sebagai hasil jalur rekomendasi, bukan hasil akhir revisi.
 
 ## 1. Ringkasan performa
 
@@ -88,6 +91,30 @@ Interpretasi:
   dan akhir pengukuran berbeda; keduanya mengukur alur yang sama.
 - Angka ini berasal dari mesin lokal saat evaluasi, bukan lingkungan produksi.
   Beban CPU/GPU, cache model, dan koneksi database akan mengubah hasil.
+
+### 2.1 Validasi jalur eskalasi otomatis (revisi 3)
+
+Jalur eskalasi diuji terpisah dengan `evaluation/run_escalation.py`. Runner
+membangun percakapan sintetis dan memakai **fallback leksikon deterministik**
+(`--use-llm false`) agar perilaku dapat direproduksi tanpa Ollama. Hasil ini
+menguji mekanisme, bukan kualitas classifier Qwen.
+
+| Kasus | Yang diuji | Hasil |
+|---|---|---|
+| `text_to_voice` | 5 respons tidak memuaskan berturut-turut | Auto-switch pada turn 5, `text → voice`, log tercatat, undo mengembalikan text |
+| `satisfied_resets_streak` | 3 tidak puas → 1 puas → 3 tidak puas | Tidak ada switch; streak direset oleh kepuasan |
+| `negation_skips_voice` | 5 tidak puas + "jangan pakai suara" | Voice dilewati, auto-switch `text → avatar` |
+
+Ringkasan run: **3/3 kasus lulus**, auto-switch terjadi pada turn **5**, sumber
+penilaian `heuristic`. Pada turn sebelum ambang, `requires_user_confirmation`
+tetap `true`; pada turn auto-switch nilainya `false` tetapi keputusan tercatat
+di `evaluation_log` dan dapat diurungkan. Hasil lengkap:
+`evaluation/results/escalation_latest.md`.
+
+Yang belum diukur: akurasi classifier Qwen pada percakapan nyata, latensi
+`/recommend` setelah tambahan panggilan klasifikasi, dan penerimaan pengguna
+terhadap auto-switch. Karena itu angka di atas tidak boleh dipakai sebagai
+klaim usability.
 
 ## 3. Detail per skenario
 

@@ -11,7 +11,8 @@ disiai-backend/
 ├── extractor.py             # ekstraksi intent, urgency, situation, preference
 ├── engine.py                # rule engine + confidence + alasan rekomendasi
 ├── db.py                    # adapter SQLite lokal / Neon-Postgres (schema `disiai`)
-├── memory.py                # conversations, messages, preferences, handoff summary
+├── interaction.py           # klasifikasi kepuasan + streak + auto-switch
+├── memory.py                # conversations, messages, preferences, interaction_state
 ├── logger.py                # tabel evaluation_log (keputusan + latensi)
 ├── handlers/
 │   ├── text_qwen.py         # Qwen 2.5 via Ollama OpenAI-compatible /v1
@@ -31,7 +32,8 @@ Copy-Item .env.example .env
 .\.venv\Scripts\uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Ollama belum berjalan? Jalankan `ollama serve` lalu `ollama pull qwen2.5:7b-instruct`.
+Ollama belum berjalan? Jalankan `ollama serve`, lalu `ollama pull qwen2.5:7b-instruct`
+(model jawaban) dan `ollama pull qwen2.5:3b-instruct` (ekstraksi/klasifikasi).
 Tanpa Ollama, ekstraksi memakai heuristik dan jawaban memakai mode demo.
 
 Saat LLM aktif, `extractor.py` tetap menerapkan guardrail deterministik: sinyal
@@ -41,6 +43,24 @@ mengalahkan label LLM yang tidak memiliki bukti tekstual. Jejaknya tercatat di
 
 Kegagalan Edge-TTS (misalnya `NoAudioReceived`) ditangani sebagai `voice_error`
 di respons `/confirm`; jawaban teks dan `evaluation_log` tetap tersimpan.
+
+## Klasifikasi kepuasan dan eskalasi otomatis
+
+`interaction.py` menilai reaksi pengguna terhadap jawaban asisten sebelumnya
+dengan Qwen, lalu memakai fallback leksikon jika LLM tidak tersedia. Setelah
+lima respons berturut-turut `dissatisfied`, sistem naik satu tingkat
+(`text -> voice -> avatar`), kecuali modalitas target dinegasikan atau avatar
+diblokir bandwidth rendah. State disimpan di tabel `interaction_state` dan
+dapat diurungkan lewat `POST /interaction/undo`.
+
+```dotenv
+INTERACTION_USE_LLM=true
+INTERACTION_AUTO_SWITCH_ENABLED=true
+INTERACTION_DISSATISFACTION_THRESHOLD=5
+```
+
+Matikan `INTERACTION_AUTO_SWITCH_ENABLED` jika ingin HITL mutlak pada semua
+jalur. Unit test: `.\.venv\Scripts\python -m unittest discover -s tests -v`.
 
 ## Chat endpoint (OpenAI / Claude)
 
@@ -79,10 +99,12 @@ SQLite (mode offline). Cek aktifnya lewat `GET /health` → `database_backend`.
 |---|---|---|
 | GET | `/health` | status Ollama, DB, dan video mock |
 | POST | `/context/extract` | 4 parameter konteks implisit |
-| POST | `/recommend` | rekomendasi + identifikasi perpindahan modalitas (belum eksekusi) |
+| POST | `/recommend` | rekomendasi + skor skenario + klasifikasi kepuasan (belum eksekusi, kecuali auto-switch) |
 | POST | `/confirm` | `accept`/`reject`, ringkasan konteks, dispatch handler, evaluation log |
 | POST | `/switch/request` | menyimpan permintaan pindah mode dari tombol chat (belum eksekusi) |
 | POST | `/switch/confirm` | `accept`/`reject` untuk permintaan pindah mode + evaluation log |
+| GET | `/interaction/state` | streak ketidakpuasan dan konfigurasi eskalasi |
+| POST | `/interaction/undo` | batalkan auto-switch dan kembalikan modalitas |
 | POST | `/voice/transcribe` | audio → transkrip via Faster-Whisper |
 | GET | `/media/...` | audio/video hasil handler |
 | GET | `/evaluations` | log evaluasi untuk analisis latensi |

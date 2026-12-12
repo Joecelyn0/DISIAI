@@ -113,6 +113,37 @@ Skenario ini dipakai runner Tahap 5 (`evaluation/scenarios.json`). Kolom
 E01–E03 tidak dihitung dalam akurasi karena tidak punya label target. Ketiganya
 dipakai sebagai temuan kualitatif tentang batas aturan.
 
+## 6.1 Variabel kualitas interaksi dan eskalasi (revisi 3)
+
+Variabel berikut tidak termasuk konteks awal. Nilainya dihitung dari reaksi
+pengguna terhadap jawaban asisten sebelumnya (`interaction.py`) dan disimpan
+per percakapan.
+
+| Variabel | Tipe / nilai | Sumber | Efek |
+|---|---|---|---|
+| `satisfaction_label` | `satisfied`, `neutral`, `dissatisfied` | Qwen classifier; fallback leksikon | `dissatisfied` menambah streak; `satisfied` mereset; `neutral` mempertahankan |
+| `satisfaction_score` | 0.00–1.00 | Qwen/leksikon | Informasi keyakinan; bukan gerbang tunggal |
+| `dissatisfaction_streak` | Bilangan bulat ≥ 0 | `interaction_state` | Menentukan apakah auto-switch dipicu |
+| `escalation_level` | 1 text, 2 voice, 3 avatar | `engine.escalation_level()` | Menunjukkan posisi modalitas di tangga kekayaan |
+| `auto_switch` | Objek atau `null` | `interaction.evaluate_interaction()` | Berisi from/to, alasan, ambang, dan trigger streak |
+| `interaction_state.modality` | `text`, `voice`, `avatar` | Database | Modalitas aktif menurut sistem |
+
+Ambang default adalah **5** respons `dissatisfied` berturut-turut. Tangga
+eskalasi:
+
+```text
+text (1) -> voice (2) -> avatar (3) -> text (1, wrap)
+```
+
+Aturan tambahan:
+
+- Modalitas yang dinegasikan pada pesan terbaru dilewati.
+- `avatar` dilewati saat `bandwidth=low`.
+- Turn pertama tidak dinilai karena belum ada jawaban asisten.
+- Auto-switch dapat diurungkan lewat `/interaction/undo`.
+- Untuk mematikan auto-switch: `INTERACTION_AUTO_SWITCH_ENABLED=false`.
+- Untuk memakai fallback leksikon: `INTERACTION_USE_LLM=false`.
+
 ## 7. Batasan
 
 - Situasi masih disimpulkan dari teks dan wizard; belum memakai GPS, kalender,
@@ -125,11 +156,23 @@ dipakai sebagai temuan kualitatif tentang batas aturan.
   pengguna, karena prototipe belum memiliki autentikasi.
 - Label LLM dapat bervariasi antar-run; guardrail deterministik menjaga sinyal
   eksplisit tetap stabil.
+- Klasifikasi kepuasan Qwen dapat salah membaca sindiran, bahasa daerah, atau
+  jawaban yang sangat singkat. Fallback leksikon hanya menangkap frasa umum.
+- Streak disimpan per percakapan, bukan per pengguna. Percakapan baru memulai
+  dari nol.
+- Ambang 5x adalah default demo, belum dioptimasi lewat data responden.
+- Auto-switch adalah eksepsi HITL; jika tidak diinginkan, matikan lewat
+  environment.
 
 ## 8. Rujukan implementasi
 
-- Definisi enum dan bobot: `disiai-backend/engine.py`
+- Definisi enum, skenario, bobot, dan tangga eskalasi:
+  `disiai-backend/engine.py`
 - Ekstraksi dan guardrail: `disiai-backend/extractor.py`
-- Penggabungan wizard dan deteksi switch: `disiai-backend/main.py`
+- Klasifikasi kepuasan dan auto-switch: `disiai-backend/interaction.py`
+- Penggabungan wizard, deteksi switch, dan endpoint: `disiai-backend/main.py`
+- State interaksi: `disiai-backend/memory.py`
+- Unit test: `disiai-backend/tests/test_engine_escalation.py`
 - Model skor formal dan diagram: `docs/decision-engine.md`
+- Kebutuhan produk dan arsitektur: `docs/prd.md`, `docs/arsitektur.md`
 - Skenario dan hasil: `evaluation/scenarios.json`, `evaluation/results/latest.md`

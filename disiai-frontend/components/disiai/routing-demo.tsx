@@ -68,9 +68,34 @@ type DetectedContext = {
   signals: string[];
 };
 
+type InteractionData = {
+  assessed: boolean;
+  satisfaction: {
+    label: "satisfied" | "neutral" | "dissatisfied";
+    score: number;
+    source: string;
+    reason: string;
+    signals: string[];
+  };
+  dissatisfaction_streak: number;
+  threshold: number;
+  auto_switch: AutoSwitchData | null;
+};
+
+type AutoSwitchData = {
+  applied: boolean;
+  from_modality: string;
+  to_modality: string;
+  reason: string;
+  threshold: number;
+  trigger_streak: number;
+  undo_available: boolean;
+};
+
 type RecommendationData = {
   message_id: number;
   current_modality: string;
+  active_modality?: string;
   detected_context: DetectedContext;
   recommended_modality: string;
   modality_switch_detected: boolean;
@@ -80,6 +105,11 @@ type RecommendationData = {
   reason: string;
   confidence: number;
   scores?: Record<string, number>;
+  scenario_scores?: Record<string, Record<string, number>>;
+  active_scenarios?: string[];
+  escalation_level?: number;
+  interaction?: InteractionData;
+  auto_switch?: AutoSwitchData | null;
   requires_user_confirmation: boolean;
 };
 
@@ -1097,6 +1127,7 @@ function AvatarPlayer({
 
 export function RoutingDemo() {
   const conversationId = useRef<string | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState<PageId>("home");
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -1114,6 +1145,10 @@ export function RoutingDemo() {
   const [pendingSwitch, setPendingSwitch] =
     useState<SwitchRequestData | null>(null);
   const [switchNotice, setSwitchNotice] = useState<string | null>(null);
+  const [undoTarget, setUndoTarget] = useState<{
+    from: ModalityId;
+    to: ModalityId;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [traceStep, setTraceStep] = useState(0);
@@ -1196,6 +1231,35 @@ export function RoutingDemo() {
       }
     };
   }, [busy, recommendation]);
+
+  // Tanpa ini kartu rekomendasi/konfirmasi baru muncul di bawah area pandang,
+  // sehingga tombol persetujuan tertutup dock input dan pengguna mengira
+  // perpindahan modalitas tidak terjadi. Scroll instan dipakai supaya tombol
+  // langsung dapat diklik (animasi smooth bisa berhenti di tengah di beberapa
+  // browser dan meninggalkan tombol di balik dock).
+  useEffect(() => {
+    if (page !== "chat") {
+      return;
+    }
+    const node = chatScrollRef.current;
+    if (!node) {
+      return;
+    }
+    const toBottom = () => {
+      node.scrollTop = node.scrollHeight;
+    };
+    toBottom();
+    const frame = window.requestAnimationFrame(toBottom);
+    return () => window.cancelAnimationFrame(frame);
+  }, [
+    page,
+    messages,
+    recommendation,
+    pendingSwitch,
+    result,
+    error,
+    busy,
+  ]);
 
   const getConversationId = useCallback(() => {
     if (!conversationId.current) {
@@ -1373,23 +1437,51 @@ export function RoutingDemo() {
             ...(override?.context ?? {}),
           }
         );
+        const autoSwitch = data.auto_switch?.applied ? data.auto_switch : null;
+        const autoTarget = autoSwitch
+          ? modeKey(autoSwitch.to_modality)
+          : payloadModality;
+        if (autoSwitch) {
+          // Inisiatif sistem: setelah ambang ketidakpuasan, modalitas naik satu
+          // tingkat tanpa kartu HITL. Pengguna tetap bisa mengurungkannya.
+          setInputModality(autoTarget);
+          setUndoTarget({
+            from: modeKey(autoSwitch.from_modality),
+            to: autoTarget,
+          });
+          setSwitchNotice(
+            `Sistem mendeteksi ${autoSwitch.trigger_streak} respons tidak memuaskan. ` +
+              `Mode otomatis naik ke ${MODALITY_META[autoTarget].label}.`
+          );
+        } else {
+          setUndoTarget(null);
+        }
+
         const explicitSwitch =
           data.explicit_modality &&
           modeKey(data.explicit_modality) !== payloadModality;
-        if (override?.forceRecommendation || explicitSwitch) {
+        if (!autoSwitch && (override?.forceRecommendation || explicitSwitch)) {
           // Rekomendasi/HITL hanya muncul saat wizard atau permintaan pindah
           // modalitas eksplisit dari user.
           setRecommendation(data);
         } else {
-          // Modalitas sudah dipilih: lanjut chat di jalur yang sama tanpa
-          // menawarkan perpindahan lagi.
+          // Modalitas sudah dipilih: lanjut chat di jalur yang sama (atau jalur
+          // hasil eskalasi otomatis) tanpa menawarkan perpindahan lagi.
           const confirmed = await postJson<ConfirmData>("/api/disiai/confirm", {
             conversation_id: getConversationId(),
             decision: "accept",
             message_id: data.message_id,
-            target_modality: payloadModality,
+            target_modality: autoTarget,
           });
           applyConfirm(confirmed);
+          if (autoSwitch) {
+            // applyConfirm membersihkan notice; tampilkan lagi setelah jawaban
+            // modalitas baru diterima.
+            setSwitchNotice(
+              `Sistem mendeteksi ${autoSwitch.trigger_streak} respons tidak memuaskan. ` +
+                `Mode otomatis naik ke ${MODALITY_META[autoTarget].label}.`
+            );
+          }
         }
         setTraceStep(4);
       } catch (cause) {
@@ -1444,6 +1536,7 @@ export function RoutingDemo() {
     setResult(null);
     setPendingSwitch(null);
     setSwitchNotice(null);
+    setUndoTarget(null);
     setSpeechError(null);
     setError(null);
     setTraceStep(0);
@@ -1510,6 +1603,7 @@ export function RoutingDemo() {
       setRecommendation(null);
       setError(null);
       setSwitchNotice(null);
+      setUndoTarget(null);
       setTraceStep(0);
       stopVoiceInput();
       setSpeechError(null);
@@ -1561,6 +1655,7 @@ export function RoutingDemo() {
         const finalMode = modeKey(data.active_modality);
         setInputModality(finalMode);
         setPendingSwitch(null);
+        setUndoTarget(null);
         setTraceStep(0);
         setSwitchNotice(
           decision === "accept"
@@ -1577,6 +1672,32 @@ export function RoutingDemo() {
     },
     [busy, getConversationId, pendingSwitch]
   );
+
+  const undoAutoSwitch = useCallback(async () => {
+    if (!undoTarget || busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await postJson<{ active_modality: string; message: string }>(
+        "/api/disiai/interaction/undo",
+        {
+          conversation_id: getConversationId(),
+          to_modality: undoTarget.from,
+        }
+      );
+      setInputModality(undoTarget.from);
+      setSwitchNotice(
+        `Eskalasi otomatis dibatalkan. Mode kembali ke ${MODALITY_META[undoTarget.from].label}.`
+      );
+      setUndoTarget(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Gagal mengurungkan");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, getConversationId, undoTarget]);
 
   const handleExampleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -2113,7 +2234,7 @@ export function RoutingDemo() {
               </button>
             </header>
 
-            <div className="disiai-conversation">
+            <div className="disiai-conversation" ref={chatScrollRef}>
               <div className="disiai-day-divider">
                 <span>Hari ini</span>
               </div>
@@ -2579,6 +2700,17 @@ export function RoutingDemo() {
               {switchNotice ? (
                 <p className="disiai-dock-note disiai-dock-notice">
                   <CheckCircle2 size={13} /> {switchNotice}
+                  {undoTarget ? (
+                    <button
+                      className="disiai-dock-undo"
+                      disabled={busy}
+                      onClick={undoAutoSwitch}
+                      type="button"
+                    >
+                      <RotateCcw size={12} /> Kembali ke{" "}
+                      {MODALITY_META[undoTarget.from].label}
+                    </button>
+                  ) : null}
                 </p>
               ) : null}
             </div>

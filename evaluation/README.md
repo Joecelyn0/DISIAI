@@ -10,6 +10,7 @@ tidak mengubah engine dan tidak mengekspos kredensial.
 |---|---|
 | `scenarios.json` | 18 skenario: 15 ber-label + 3 eksploratif |
 | `run_evaluation.py` | Runner stdlib Python: `/recommend` → `/confirm` → `/evaluations` → metrik |
+| `run_escalation.py` | Runner jalur eskalasi otomatis: streak 5x, auto-switch, negasi, undo |
 | `results/` | Output JSON dan Markdown (dibuat saat runner dijalankan) |
 | `usability/` | Paket usability testing: instrumen, template CSV, skrip analisis |
 
@@ -174,6 +175,40 @@ situasi. Panduan ini menjaga hasil ekstraksi tetap stabil setelah nilai
 | `E02_short_neutral` | netral pendek | text → eksploratif | accept |
 | `E03_conflict` | publik + curhat + rendah | text → eksploratif | reject |
 
+## Evaluasi jalur eskalasi otomatis (revisi 3)
+
+`run_escalation.py` menguji inisiatif sistem: setelah **lima respons
+berturut-turut dinilai tidak memuaskan**, modalitas naik satu tingkat
+(`text → voice → avatar`). Runner hanya memakai API publik dan membangun
+percakapan sintetis. Secara default ia memakai fallback leksikon deterministik:
+
+```powershell
+python evaluation/run_escalation.py --use-llm false
+```
+
+Hasil run 11 Desember 2026:
+
+| Kasus | Skenario | Hasil |
+|---|---|---|
+| `text_to_voice` | 5 respons tidak memuaskan dari mode text | Switch pada turn 5 ke voice; log tercatat; undo berhasil |
+| `satisfied_resets_streak` | 3 tidak puas → 1 puas → 3 tidak puas | Tidak ada switch karena streak direset |
+| `negation_skips_voice` | 5 tidak puas + "jangan pakai suara" | Voice dilewati; switch ke avatar |
+
+Ringkasan: **3/3 kasus lulus**, sumber penilaian `heuristic`, ambang **5**.
+Output ada di `results/escalation_latest.json` dan
+`results/escalation_latest.md` (run timestamp juga disimpan).
+
+Catatan metodologis:
+
+- Sebelum ambang, `requires_user_confirmation` tetap `true` (HITL).
+- Pada turn auto-switch, `requires_user_confirmation` bernilai `false` karena
+  sistem berinisiatif. Ini eksepsi yang disengaja, dicatat di
+  `evaluation_log`, dan dapat diurungkan lewat `/interaction/undo`.
+- Uji ini memakai fallback leksikon agar deterministik. Akurasi Qwen sebagai
+  classifier kepuasan **belum** diukur pada percakapan nyata.
+- Latensi `/recommend` pada run ini tidak dibandingkan dengan run 2 Desember
+  karena konfigurasi dan data berbeda.
+
 ## Usability testing
 
 Paket usability ada di `evaluation/usability/`: protokol, consent, set tugas,
@@ -197,7 +232,10 @@ Hasilnya `results/latest.md` dan `results/latest.json`. Ringkasan performa
   skenario lain tidak mencemari hasil.
 - Mode avatar memakai video mock. Real-time video call/SadTalker berada di luar
   scope prototipe Tahap 4–5.
-- "Switching otomatis" berarti engine mendeteksi dan merekomendasikan;
-  eksekusi perpindahan tetap menunggu `accept` manusia lewat `/confirm`.
+- Istilah "switching otomatis" punya dua lapis. Jalur rekomendasi hanya
+  mendeteksi dan mengusulkan; eksekusi menunggu `accept` manusia lewat
+  `/confirm`. Jalur eskalasi boleh berinisiatif setelah ambang ketidakpuasan,
+  tetapi tercatat dan dapat diurungkan. Evaluasi harus melaporkan keduanya
+  secara terpisah agar klaim HITL tidak tercampur.
 - Kredensial (`OPENAI_API_KEY`, `DATABASE_URL`, dll.) tetap hanya di `.env`
   backend dan tidak pernah ditulis ke file hasil evaluasi.

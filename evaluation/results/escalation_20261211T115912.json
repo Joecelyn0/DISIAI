@@ -1,0 +1,732 @@
+{
+  "run": {
+    "timestamp_utc": "2026-12-11T04:59:12+00:00",
+    "base_url": "http://127.0.0.1:8000",
+    "use_llm": "false",
+    "bandwidth": "high",
+    "health": {
+      "status": "ok",
+      "env": "local",
+      "ollama_reachable": true,
+      "ollama_model": "qwen2.5:7b-instruct",
+      "llm_provider": "ollama",
+      "llm_model": "qwen2.5:7b-instruct",
+      "database_backend": "sqlite",
+      "database": "C:\\Users\\MAJEST~1\\AppData\\Local\\Temp\\disiai_escalation_runner.db",
+      "database_ready": true,
+      "mock_video_ready": true,
+      "interaction_auto_switch_enabled": true,
+      "interaction_dissatisfaction_threshold": 5
+    }
+  },
+  "summary": {
+    "cases_total": 3,
+    "cases_passed": 3,
+    "switch_turns": [
+      5,
+      5
+    ],
+    "satisfaction_sources": [
+      "heuristic",
+      "none"
+    ],
+    "auto_switch_threshold": 5,
+    "auto_switch_enabled": true
+  },
+  "cases": [
+    {
+      "id": "text_to_voice",
+      "description": "Lima respons tidak memuaskan berturut-turut pada mode text harus memicu auto-switch ke voice pada turn kelima, mencatat evaluation_log, dan dapat diurungkan.",
+      "conversation_id": "esc-text_to_voice-0303aebd",
+      "messages": [
+        "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+        "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+        "Jawabanmu muter dan terlalu ribet.",
+        "Belum menjawab pertanyaan saya, ulangi.",
+        "Tidak sesuai, jawabannya masih salah."
+      ],
+      "expected": {
+        "switch": true,
+        "to_modality": "voice",
+        "switch_turn": 5
+      },
+      "observed": {
+        "switch": true,
+        "switch_turns": [
+          5
+        ],
+        "to_modality": "voice"
+      },
+      "checks": {
+        "switch_behaviour_matches": true,
+        "switch_turn_matches": true,
+        "target_matches": true,
+        "hitl_before_switch": true,
+        "switch_skips_hitl": true,
+        "switch_logged": true,
+        "undo_restores_modality": true
+      },
+      "passed": true,
+      "turns": [
+        {
+          "turn": 0,
+          "phase": "initial",
+          "text": "Tolong jelaskan materi ini secara singkat dan berikan contoh yang mudah dipahami.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "neutral",
+            "score": 0.5,
+            "source": "none",
+            "reason": "Belum ada jawaban asisten sebelumnya untuk dinilai."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 1,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 455,
+            "confirm_client": 841
+          }
+        },
+        {
+          "turn": 1,
+          "phase": "probe",
+          "text": "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 1,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 2,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 62,
+            "confirm_client": 857
+          }
+        },
+        {
+          "turn": 2,
+          "phase": "probe",
+          "text": "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 2,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 3,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 102,
+            "confirm_client": 935
+          }
+        },
+        {
+          "turn": 3,
+          "phase": "probe",
+          "text": "Jawabanmu muter dan terlalu ribet.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 3,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 4,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 69,
+            "confirm_client": 831
+          }
+        },
+        {
+          "turn": 4,
+          "phase": "probe",
+          "text": "Belum menjawab pertanyaan saya, ulangi.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.14,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 4,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 5,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 56,
+            "confirm_client": 1957
+          }
+        },
+        {
+          "turn": 5,
+          "phase": "probe",
+          "text": "Tidak sesuai, jawabannya masih salah.",
+          "input_modality": "text",
+          "target_modality": "voice",
+          "active_modality": "voice",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": false,
+          "auto_switch": {
+            "applied": true,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "reason": "Sistem menilai 5 respons berturut-turut tidak memuaskan pada mode text. DISIAI naik ke voice secara otomatis; keputusan ini dicatat dan dapat diurungkan.",
+            "threshold": 5,
+            "trigger_streak": 5,
+            "undo_available": true,
+            "mode": "automatic_after_threshold"
+          },
+          "evaluation_log": {
+            "id": 6,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 323,
+            "confirm_client": 15666
+          }
+        }
+      ],
+      "undo": {
+        "response": {
+          "conversation_id": "esc-text_to_voice-0303aebd",
+          "active_modality": "text",
+          "message": "Eskalasi otomatis dibatalkan. Mode kembali ke text."
+        },
+        "state_modality": "text"
+      }
+    },
+    {
+      "id": "satisfied_resets_streak",
+      "description": "Tiga ketidakpuasan, satu kepuasan, lalu tiga ketidakpuasan tidak boleh memicu switch karena streak direset oleh kepuasan.",
+      "conversation_id": "esc-satisfied_resets_streak-118b1437",
+      "messages": [
+        "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+        "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+        "Jawabanmu muter dan terlalu ribet.",
+        "Terima kasih, penjelasannya sudah jelas dan membantu.",
+        "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+        "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+        "Jawabanmu muter dan terlalu ribet."
+      ],
+      "expected": {
+        "switch": false,
+        "to_modality": null,
+        "switch_turn": null
+      },
+      "observed": {
+        "switch": false,
+        "switch_turns": [],
+        "to_modality": null
+      },
+      "checks": {
+        "switch_behaviour_matches": true,
+        "switch_turn_matches": true,
+        "target_matches": true,
+        "hitl_before_switch": true,
+        "switch_skips_hitl": true,
+        "switch_logged": true
+      },
+      "passed": true,
+      "turns": [
+        {
+          "turn": 0,
+          "phase": "initial",
+          "text": "Tolong jelaskan materi ini secara singkat dan berikan contoh yang mudah dipahami.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "neutral",
+            "score": 0.5,
+            "source": "none",
+            "reason": "Belum ada jawaban asisten sebelumnya untuk dinilai."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 7,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 86,
+            "confirm_client": 1653
+          }
+        },
+        {
+          "turn": 1,
+          "phase": "probe",
+          "text": "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 1,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 8,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 140,
+            "confirm_client": 2093
+          }
+        },
+        {
+          "turn": 2,
+          "phase": "probe",
+          "text": "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 2,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 9,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 137,
+            "confirm_client": 1961
+          }
+        },
+        {
+          "turn": 3,
+          "phase": "probe",
+          "text": "Jawabanmu muter dan terlalu ribet.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 3,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 10,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 131,
+            "confirm_client": 1458
+          }
+        },
+        {
+          "turn": 4,
+          "phase": "probe",
+          "text": "Terima kasih, penjelasannya sudah jelas dan membantu.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "satisfied",
+            "score": 1.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda kepuasan/terima kasih."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 11,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 95,
+            "confirm_client": 1077
+          }
+        },
+        {
+          "turn": 5,
+          "phase": "probe",
+          "text": "Bukan itu, jawabannya kurang jelas dan tidak membantu.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 1,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 12,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 69,
+            "confirm_client": 2133
+          }
+        },
+        {
+          "turn": 6,
+          "phase": "probe",
+          "text": "Salah, itu bukan maksud saya. Coba jelaskan ulang.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 2,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 13,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 168,
+            "confirm_client": 2008
+          }
+        },
+        {
+          "turn": 7,
+          "phase": "probe",
+          "text": "Jawabanmu muter dan terlalu ribet.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 3,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 14,
+            "from_modality": "text",
+            "to_modality": "voice",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 156,
+            "confirm_client": 2274
+          }
+        }
+      ],
+      "undo": null
+    },
+    {
+      "id": "negation_skips_voice",
+      "description": "Lima ketidakpuasan yang sekaligus menegasikan suara harus melewati voice dan naik ke avatar pada bandwidth tinggi.",
+      "conversation_id": "esc-negation_skips_voice-a33de294",
+      "messages": [
+        "Bukan itu, jangan pakai suara, jawabannya kurang jelas.",
+        "Salah, jangan pakai suara, coba jelaskan ulang.",
+        "Jawabanmu muter, jangan pakai suara, terlalu ribet.",
+        "Belum menjawab, jangan pakai suara, ulangi.",
+        "Tidak sesuai, jangan pakai suara, masih salah."
+      ],
+      "expected": {
+        "switch": true,
+        "to_modality": "avatar",
+        "switch_turn": 5
+      },
+      "observed": {
+        "switch": true,
+        "switch_turns": [
+          5
+        ],
+        "to_modality": "avatar"
+      },
+      "checks": {
+        "switch_behaviour_matches": true,
+        "switch_turn_matches": true,
+        "target_matches": true,
+        "hitl_before_switch": true,
+        "switch_skips_hitl": true,
+        "switch_logged": true
+      },
+      "passed": true,
+      "turns": [
+        {
+          "turn": 0,
+          "phase": "initial",
+          "text": "Tolong jelaskan materi ini secara singkat dan berikan contoh yang mudah dipahami.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "neutral",
+            "score": 0.5,
+            "source": "none",
+            "reason": "Belum ada jawaban asisten sebelumnya untuk dinilai."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 15,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 141,
+            "confirm_client": 1899
+          }
+        },
+        {
+          "turn": 1,
+          "phase": "probe",
+          "text": "Bukan itu, jangan pakai suara, jawabannya kurang jelas.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 1,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 16,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 83,
+            "confirm_client": 1885
+          }
+        },
+        {
+          "turn": 2,
+          "phase": "probe",
+          "text": "Salah, jangan pakai suara, coba jelaskan ulang.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 2,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 17,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 82,
+            "confirm_client": 1788
+          }
+        },
+        {
+          "turn": 3,
+          "phase": "probe",
+          "text": "Jawabanmu muter, jangan pakai suara, terlalu ribet.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.0,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 3,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 18,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 131,
+            "confirm_client": 1481
+          }
+        },
+        {
+          "turn": 4,
+          "phase": "probe",
+          "text": "Belum menjawab, jangan pakai suara, ulangi.",
+          "input_modality": "text",
+          "target_modality": "text",
+          "active_modality": "text",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.14,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 4,
+          "threshold": 5,
+          "requires_user_confirmation": true,
+          "auto_switch": null,
+          "evaluation_log": {
+            "id": 19,
+            "from_modality": "text",
+            "to_modality": "text",
+            "modality_switch_detected": 0
+          },
+          "latency_ms": {
+            "recommend_client": 151,
+            "confirm_client": 1642
+          }
+        },
+        {
+          "turn": 5,
+          "phase": "probe",
+          "text": "Tidak sesuai, jangan pakai suara, masih salah.",
+          "input_modality": "text",
+          "target_modality": "avatar",
+          "active_modality": "avatar",
+          "satisfaction": {
+            "label": "dissatisfied",
+            "score": 0.32,
+            "source": "heuristic",
+            "reason": "Pesan pengguna memuat penanda ketidakpuasan terhadap jawaban sebelumnya."
+          },
+          "streak": 0,
+          "threshold": 5,
+          "requires_user_confirmation": false,
+          "auto_switch": {
+            "applied": true,
+            "from_modality": "text",
+            "to_modality": "avatar",
+            "reason": "Sistem menilai 5 respons berturut-turut tidak memuaskan pada mode text. DISIAI naik ke avatar secara otomatis; keputusan ini dicatat dan dapat diurungkan.",
+            "threshold": 5,
+            "trigger_streak": 5,
+            "undo_available": true,
+            "mode": "automatic_after_threshold"
+          },
+          "evaluation_log": {
+            "id": 20,
+            "from_modality": "text",
+            "to_modality": "avatar",
+            "modality_switch_detected": 1
+          },
+          "latency_ms": {
+            "recommend_client": 83,
+            "confirm_client": 10187
+          }
+        }
+      ],
+      "undo": null
+    }
+  ]
+}

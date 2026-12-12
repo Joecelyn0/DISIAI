@@ -57,6 +57,17 @@ def init_db() -> None:
                 PRIMARY KEY (conversation_id, modality)
             )
             """,
+            """
+            CREATE TABLE IF NOT EXISTS interaction_state (
+                conversation_id TEXT PRIMARY KEY,
+                modality TEXT NOT NULL,
+                dissatisfaction_streak INTEGER NOT NULL DEFAULT 0,
+                last_label TEXT,
+                last_score REAL,
+                last_reason TEXT,
+                updated_at TEXT NOT NULL
+            )
+            """,
         ]
         for statement in statements:
             connection.execute(statement)
@@ -224,6 +235,68 @@ def record_preference(conversation_id: str, modality: str) -> None:
             (conversation_id, modality, _now()),
         )
         connection.commit()
+
+
+def get_interaction_state(conversation_id: str) -> dict[str, Any] | None:
+    with db.get_connection() as connection:
+        row = connection.execute(
+            "SELECT * FROM interaction_state WHERE conversation_id = ?",
+            (conversation_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def save_interaction_state(
+    *,
+    conversation_id: str,
+    modality: str,
+    dissatisfaction_streak: int,
+    last_label: str | None = None,
+    last_score: float | None = None,
+    last_reason: str | None = None,
+) -> None:
+    with db.get_connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO interaction_state (
+                conversation_id, modality, dissatisfaction_streak,
+                last_label, last_score, last_reason, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(conversation_id) DO UPDATE SET
+                modality = excluded.modality,
+                dissatisfaction_streak = excluded.dissatisfaction_streak,
+                last_label = excluded.last_label,
+                last_score = excluded.last_score,
+                last_reason = excluded.last_reason,
+                updated_at = excluded.updated_at
+            """,
+            (
+                conversation_id,
+                modality,
+                max(0, int(dissatisfaction_streak)),
+                last_label,
+                last_score,
+                last_reason,
+                _now(),
+            ),
+        )
+        connection.commit()
+
+
+def set_interaction_modality(
+    conversation_id: str, modality: str, *, reset_streak: bool = True
+) -> None:
+    """Update active modality, optionally preserving the dissatisfaction streak."""
+    state = get_interaction_state(conversation_id) or {}
+    streak = 0 if reset_streak else int(state.get("dissatisfaction_streak", 0))
+    save_interaction_state(
+        conversation_id=conversation_id,
+        modality=modality,
+        dissatisfaction_streak=streak,
+        last_label=state.get("last_label"),
+        last_score=state.get("last_score"),
+        last_reason=state.get("last_reason"),
+    )
 
 
 def build_context_summary(

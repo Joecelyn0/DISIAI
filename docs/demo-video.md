@@ -58,8 +58,8 @@ backend + frontend; video bukan animasi konsep.
 | 0:30–1:05 | Mode teks | Kirim prompt T01, tunjukkan kartu rekomendasi, klik **Setuju & pindah ke Teks** | Konteks teknis → teks; skor dan alasan terlihat |
 | 1:05–1:40 | Mode suara | Kirim prompt V01, tunjukkan rekomendasi suara, klik setuju, audio diputar | Hands-free + mendesak → suara |
 | 1:40–2:15 | Mode avatar | Kirim prompt A01, setujui rekomendasi avatar, video mock tampil | Interpersonal → avatar; sebut video masih mock |
-| 2:15–2:35 | HITL reject | Kirim V04, klik **Tetap di Teks** | Rekomendasi tidak dieksekusi tanpa persetujuan |
-| 2:35–2:50 | Overlay angka | Tempel angka dari `evaluation/results/latest.md` | Akurasi 15/15, HITL 18/18, baseline 13,3% |
+| 2:15–2:35 | HITL reject | Kirim V04, klik **Tetap di Teks** | Rekomendasi jalur normal tidak dieksekusi tanpa persetujuan |
+| 2:35–2:50 | Overlay angka | Tempel angka dari `evaluation/results/latest.md` dan `escalation_latest.md` | Akurasi 15/15, HITL 18/18, baseline 13,3%, eskalasi 3/3 |
 | 2:50–3:00 | Penutup | — | Keterbatasan dan rencana usability testing |
 
 Catatan teknis:
@@ -96,8 +96,8 @@ Sesuaikan gaya bahasa, tetapi pertahankan bagian yang menyebut mock dan HITL.
 > konteks dari pesan, menghitung skor tiap mode, lalu memberikan rekomendasi.”
 >
 > **0:30** “Contoh pertama, saya minta analisis kode Python. Sistem mendeteksi
-> konteks teknis dan memilih teks. Saya tetap harus menekan setuju; sistem tidak
-> berpindah sendiri.”
+> konteks teknis dan memilih teks. Saya tetap harus menekan setuju; pada jalur
+> rekomendasi, sistem tidak berpindah sendiri.”
 >
 > **1:05** “Contoh kedua, saya sedang menyetir dan butuh jawaban singkat.
 > Sistem mendeteksi tangan tidak bebas dan urgensi tinggi, lalu merekomendasikan
@@ -112,9 +112,9 @@ Sesuaikan gaya bahasa, tetapi pertahankan bagian yang menyebut mock dan HITL.
 > dicatat, dan tidak ada perpindahan yang dieksekusi.”
 >
 > **2:35** “Pada evaluasi 15 skenario berlabel, rekomendasi modalitas dan deteksi
-> switch mencapai 100 persen. HITL dipatuhi 18 dari 18, dan seluruh keputusan
-> tercatat. Sebagai pembanding, sistem statis tanpa switch hanya benar 13,3
-> persen.”
+> switch mencapai 100 persen. HITL dipatuhi 18 dari 18. Sistem juga punya jalur
+> eskalasi: setelah lima respons tidak memuaskan, sistem otomatis naik satu
+> mode, mencatat alasannya, dan menyediakan tombol undo.”
 >
 > **2:50** “Keterbatasannya, evaluasi masih in-sample dengan 15 skenario, dan
 > usability testing dengan pengguna belum dijalankan. Terima kasih.”
