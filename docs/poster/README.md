@@ -1,67 +1,50 @@
 # Poster A4 DISIAI
 
-Poster prototipe DISIAI, mengikuti gaya poster akademik: header dengan judul
-besar dan tangkapan layar, satu paragraf latar belakang, dua kolom isi, pita
-statistik, dan footer identitas.
+Poster prototipe DISIAI versi aktif: rekomendasi modalitas berbasis **bandwidth
+(Mbps) x kebisingan (dB)** dengan konfirmasi pengguna (HITL).
 
 ## Berkas
 
 | Berkas | Isi |
 |---|---|
 | `poster-a4.html` | Sumber poster (HTML + CSS, ukuran kanvas 2480 x 3508 px) |
-| `poster-a4.png` | Hasil render A4 300 dpi (2480 x 3508 px) |
-| `poster-a4.pdf` | PDF A4 vektor (595 x 842 pt), teks tetap tajam saat dicetak |
-| `assets/ui-voice.png` | Tangkapan layar kartu rekomendasi suara |
-| `assets/ui-avatar.png` | Tangkapan layar rekomendasi avatar |
-| `assets/ui-text.png` | Tangkapan layar mode teks (cadangan) |
+| `poster-a4.png` | Hasil render A4 300 dpi |
+| `poster-a4.pdf` | PDF A4 vektor (595 x 842 pt) |
+| `assets/ui-voice.png` | Tangkapan layar prototipe (rekomendasi suara) |
+| `assets/ui-avatar.png` | Tangkapan layar prototipe (rekomendasi avatar) |
+| `assets/ui-text.png` | Tangkapan layar prototipe (mode teks/cadangan) |
 | `assets/fonts/` | Montserrat + Poppins (SIL Open Font License) |
 
 ## Ukuran dan cetak
 
 - Kanvas: **2480 x 3508 px** = A4 (210 x 297 mm) pada **300 dpi**.
-- PDF memakai `@page { size: 210mm 297mm; margin: 0 }` dan skala 0,32001 dari
-  kanvas, jadi ukuran halaman tetap A4 dan teks tetap vektor.
-- Saat mencetak dari PDF, pilih **Actual size / 100%**, bukan *Fit to page*.
+- PDF memakai `@page { size: 210mm 297mm; margin: 0 }`.
+- Saat mencetak dari PDF, pilih **Actual size / 100%**.
 
-## Sumber gambar
+## Sumber angka (harus tetap jujur)
 
-`assets/ui-*.png` adalah potongan **tangkapan layar asli** prototipe yang diambil
-dari `docs/demo/demo-disiai-slideshow.mp4` (bukan mockup baru):
+Angka pada poster diambil dari bukti aktual:
 
-- `ui-voice.png` — frame detik ke-28 (rekomendasi Voice, keyakinan 95%,
-  switch text → voice, status disetujui).
-- `ui-avatar.png` — frame detik ke-38 (rekomendasi Avatar untuk simulasi
-  wawancara).
-- `ui-text.png` — frame detik ke-18 (mode teks, `evaluation_log` tersimpan).
+- **9/9** skenario penggunaan sesuai aturan mutlak bandwidth x kebisingan (15 Des 2026).
+- **27/27** deteksi switching sesuai (3 mode aktif x 9 skenario).
+- **9,89 us** latensi engine rata-rata (engine-only benchmark, 13 Des 2026; median 9,40 us; P95 13,00 us).
 
-Percakapan pada tangkapan layar adalah **data sintetis** untuk demo, bukan data
-responden.
+Sumber: `evaluation/results/sensor_scenarios_latest.md` dan `evaluation/results/sensor_matrix_latest.md`.
 
-## Sumber angka
-
-Angka pada pita statistik diambil dari run nyata
-`2026-12-02T14:45:09+00:00` (`evaluation/results/latest.json`):
-
-- Akurasi routing 15/15 — 15 skenario berlabel, **in-sample**.
-- HITL dan log 18/18 — pada jalur rekomendasi normal. Auto-switch diuji
-  terpisah: 3/3 kasus lulus dengan fallback leksikon (`evaluation/results/escalation_latest.json`).
-- Rata-rata `/recommend` 11,96 detik (median 11,72 detik) — run sebelum revisi
-  classifier kepuasan, jadi angka ini tidak mengukur latensi classifier baru.
-
-Jangan mengubah label "in-sample" menjadi klaim generalisasi. Usability testing
-belum dijalankan, jadi poster tidak memuat angka usability.
+Jangan mengubah angka ini menjadi klaim akurasi sensor fisik, akurasi empiris pengguna, atau latensi end-to-end.
+Usability testing belum dijalankan (n=0).
 
 ## Placeholder yang harus diganti
 
 Cari tanda `[` di `poster-a4.html`:
 
 - `[Nama Kampus]`, `[Nama Prodi]`
-- `[Nama Peneliti]` (dua slot; hapus salah satu bila penulis tunggal)
+- `[Nama Peneliti]`
 - `[Nama Dosen Pembimbing]`
 - Kode kelompok `B` di footer
-- Kotak `LOGO` (kiri atas dan kanan bawah) — ganti dengan berkas logo kampus
+- Kotak `LOGO` (ganti dengan logo kampus)
 
-Setelah mengganti, render ulang (lihat bawah).
+Setelah mengganti, render ulang.
 
 ## Render ulang
 
@@ -81,14 +64,3 @@ $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
   --no-pdf-header-footer --virtual-time-budget=5000 `
   --print-to-pdf="$PWD\poster-a4.pdf" "file:///$($PWD.Path -replace '\\','/')/poster-a4.html"
 ```
-
-`--allow-file-access-from-files` diperlukan agar font dan gambar lokal
-termuat saat render dari `file://`.
-
-## Catatan gaya
-
-- Palet: latar `#f3faff`, biru `#3477c6`, navy `#214d81`, tinta `#181d49`,
-  aksen oranye `#ffb400`.
-- Judul dan label memakai Montserrat; isi memakai Poppins.
-- Semua teks di poster dapat disunting langsung di HTML; tidak ada teks yang
-  dirasterisasi.

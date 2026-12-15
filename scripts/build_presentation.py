@@ -217,6 +217,7 @@ def picture_card(slide, path, x, y, w, h, caption=None, rot=0):
         text(slide, x + pad, y + h - 0.46, pic_w, 0.3, caption, size=9, color=MUTED)
 
 
+
 # ================================================================ 1. COVER
 s = prs.slides.add_slide(BLANK)
 bg(s)
@@ -224,22 +225,22 @@ rect(s, 0, 0, 8.05, H, NAVY_DARK, shape_type=MSO_SHAPE.RECTANGLE)
 rect(s, -1.6, 4.6, 6.4, 6.4, RGBColor(0x1C, 0x30, 0x66), shape_type=MSO_SHAPE.OVAL)
 rect(s, 0.75, 1.02, 0.95, 0.09, ORANGE, shape_type=MSO_SHAPE.RECTANGLE)
 
-text(s, 0.75, 1.22, 6.6, 0.3, "PROYEK INDIVIDU  ·  2026", size=10.5, bold=True,
+text(s, 0.75, 1.22, 6.6, 0.3, "PROYEK INDIVIDU  -  2026", size=10.5, bold=True,
      color=ORANGE, spc=320)
 text(s, 0.75, 1.5, 6.9, 1.1, "DISIAI", size=62, bold=True, color=CARD, line=0.95)
 text(s, 0.75, 2.62, 6.6, 1.35,
      "Chat multimodal adaptif yang merekomendasikan teks, suara, atau avatar\n"
-     "sesuai konteks — dengan keputusan tetap di tangan pengguna.",
+     "berdasarkan bandwidth dan kebisingan - keputusan tetap di tangan pengguna.",
      size=15.5, color=LIGHT_TXT, line=1.28)
 rect(s, 0.75, 4.15, 2.0, 0.02, RGBColor(0x3C, 0x56, 0x8F), shape_type=MSO_SHAPE.RECTANGLE)
 
 text(s, 0.75, 4.38, 6.2, 0.35, "[Nama Mahasiswa]", size=16, bold=True, color=CARD)
-text(s, 0.75, 4.75, 6.2, 0.3, "[NIM]  ·  [Program Studi]", size=11.5, color=PALE_TXT)
+text(s, 0.75, 4.75, 6.2, 0.3, "[NIM]  -  [Program Studi]", size=11.5, color=PALE_TXT)
 text(s, 0.75, 5.18, 6.4, 0.3, "Dosen Pembimbing: [Nama Dosen Pembimbing]", size=11,
      color=PALE_TXT)
 text(s, 0.75, 5.52, 6.5, 0.6,
      "Departemen Teknik Elektro dan Teknologi Informasi (DTETI)\n"
-     "Fakultas Teknik · [Nama Universitas]",
+     "Fakultas Teknik - [Nama Universitas]",
      size=10.5, color=PALE_TXT, line=1.4)
 
 hero = ASSETS / "ui-voice.png"
@@ -253,25 +254,26 @@ tbf = c.text_frame
 tbf.margin_left = Inches(0.2)
 tbf.vertical_anchor = MSO_ANCHOR.MIDDLE
 p = tbf.paragraphs[0]
+p.alignment = PP_ALIGN.LEFT
 r = p.add_run()
-r.text = "Rekomendasi Voice  ·  konfirmasi dulu"
+r.text = "Rekomendasi Voice  -  konfirmasi dulu"
 r.font.name, r.font.size, r.font.bold = FONT, Pt(9.5), True
 r.font.color.rgb = NAVY
 text(s, 8.05, 6.62, 4.6, 0.24,
-     "Tangkapan layar prototipe · percakapan sintetis", size=8, color=MUTED)
+     "Tangkapan layar prototipe - percakapan sintetis", size=8, color=MUTED)
 
 notes(s, "Perkenalkan diri, sebut judul proyek, dan jelaskan satu kalimat: DISIAI "
-         "membantu pengguna memilih cara berinteraksi yang paling sesuai dengan situasi, "
-         "tetapi keputusan tetap di tangan pengguna.")
+         "merekomendasikan cara berinteraksi (teks/suara/avatar) berdasarkan bandwidth "
+         "dan kebisingan, tetapi keputusan tetap di tangan pengguna.")
 
 # ================================================================ 2. LATAR BELAKANG
 s = new_slide("Latar belakang", "Satu mode chat tidak cocok untuk semua situasi",
-              "Kebutuhan berinteraksi berubah mengikuti konteks pengguna.", 2)
+              "Kebutuhan berinteraksi berubah mengikuti kondisi jaringan dan lingkungan.", 2)
 
 situations = [
-    ("01", "Saat menyetir", "Membaca teks panjang menyita mata dan tangan. Jawaban perlu didengar, bukan dibaca."),
-    ("02", "Di ruang publik", "Mendengarkan suara keras mengganggu orang lain. Teks lebih sopan dan diskret."),
-    ("03", "Saat butuh kehadiran", "Latihan wawancara atau konsultasi terasa lebih hidup dengan lawan bicara visual."),
+    ("01", "Koneksi lambat / bising", "Bandwidth kecil atau kebisingan tinggi membuat voice/avatar tidak nyaman; teks lebih aman."),
+    ("02", "Koneksi sedang, cukup tenang", "Voice praktis saat tangan/mata terbatas dan kebisingan masih <= 65 dB."),
+    ("03", "Koneksi cepat, tempat tenang", "Avatar cocok saat bandwidth > 4 Mbps dan kebisingan <= 50 dB untuk interaksi lebih ekspresif."),
 ]
 for i, (num, head, body) in enumerate(situations):
     x = 0.7 + i * 4.07
@@ -285,12 +287,12 @@ band = rect(s, 0.7, 4.85, 11.93, 1.75, SOFT, radius=0.05)
 rect(s, 0.7, 4.85, 0.12, 1.75, ORANGE, shape_type=MSO_SHAPE.RECTANGLE)
 text(s, 1.1, 5.06, 11.2, 0.28, "PELUANG", size=9.5, bold=True, color=ORANGE, spc=260)
 text(s, 1.1, 5.38, 11.1, 1.05,
-     "Sistem yang membaca konteks pesan dan menyarankan cara interaksi yang lebih tepat — "
+     "Sistem yang membaca bandwidth dan kebisingan lalu menyarankan modalitas yang lebih tepat - "
      "tanpa mengambil alih keputusan pengguna.",
      size=15, color=NAVY, line=1.25)
 
-notes(s, "Tekankan bahwa masalahnya bukan teknologi chat-nya, tetapi kecocokan antara "
-         "situasi dan cara berinteraksi. Beri satu contoh nyata agar mudah dipahami.")
+notes(s, "Tekankan masalah kecocokan modalitas dengan kondisi jaringan dan lingkungan. "
+         "Bukan soal chat-nya ada/tidak, tapi modalitas mana yang paling layak saat itu.")
 
 # ================================================================ 3. TUJUAN
 s = new_slide("Tujuan", "Tujuan dan ruang lingkup", "Apa yang dikerjakan, dan apa yang sengaja tidak dikerjakan.", 3)
@@ -298,9 +300,9 @@ s = new_slide("Tujuan", "Tujuan dan ruang lingkup", "Apa yang dikerjakan, dan ap
 card(s, 0.7, 1.95, 6.55, 4.75)
 text(s, 1.0, 2.2, 5.9, 0.35, "TUJUAN", size=10, bold=True, color=ORANGE, spc=240)
 goals = [
-    ("Membangun prototipe chat multimodal ", "teks, suara, dan avatar yang adaptif terhadap konteks."),
-    ("Menempatkan keputusan pindah modalitas pada pengguna ", "lewat terima / tolak (HITL), dengan eskalasi otomatis berbatas dan undo."),
-    ("Mengukur ", "akurasi rekomendasi, latensi, dan kelengkapan log keputusan."),
+    ("Membangun prototipe chat multimodal ", "teks, suara, dan avatar yang adaptif terhadap kondisi sensor."),
+    ("Menerapkan aturan mutlak bandwidth x kebisingan ", "untuk memberi rekomendasi/inisiatif pindah modalitas dengan persetujuan pengguna (HITL)."),
+    ("Menguji konformansi logika ", "dengan skenario penggunaan dan mendokumentasikan performa serta status usability."),
 ]
 yy = 2.62
 for i, (lead, rest) in enumerate(goals):
@@ -320,30 +322,30 @@ for i, (lead, rest) in enumerate(goals):
 card(s, 7.55, 1.95, 5.08, 2.25)
 text(s, 7.85, 2.16, 4.5, 0.3, "TERMASUK", size=9.5, bold=True, color=BLUE, spc=240)
 bullets(s, 7.85, 2.48, 4.5, 1.5, [
-    "Rekomendasi modalitas berbasis konteks",
-    "Persetujuan pengguna pada jalur normal",
-    "Eskalasi otomatis setelah 5 respons tidak memuaskan",
+    "Sensor bandwidth (Mbps) dan kebisingan (dB)",
+    "Rekomendasi modalitas + konfirmasi pengguna",
+    "Logika deterministik + bukti uji skenario",
 ], size=11, gap=7)
 
 card(s, 7.55, 4.42, 5.08, 2.28)
 text(s, 7.85, 4.63, 4.5, 0.3, "TIDAK TERMASUK", size=9.5, bold=True, color=ORANGE, spc=240)
 bullets(s, 7.85, 4.95, 4.5, 1.5, [
-    "Perpindahan modalitas tanpa ambang, notifikasi, atau undo",
-    "RAG atau fine-tuning model",
+    "RAG / fine-tuning model",
     "Avatar real-time / video call",
+    "Usability testing responden (belum dijalankan)",
 ], size=11, gap=7, bullet_color="FF9A00")
 
-notes(s, "Penting untuk menyebut batas ruang lingkup sejak awal: auto-switch hanya "
-         "satu tingkat setelah ambang, disertai notifikasi dan undo; avatar tetap mock.")
+notes(s, "Sebut batas ruang lingkup: fokus pada sensor bandwidth+kebisingan, rule engine deterministik, "
+         "dan HITL. Qwen hanya untuk menjawab, bukan menilai kepuasan/konteks.")
 
 # ================================================================ 4. SOLUSI
-s = new_slide("Solusi", "Tiga modalitas, satu alur keputusan",
-              "Pengguna memutuskan; sistem dapat naik satu tingkat setelah ambang.", 4)
+s = new_slide("Solusi", "Tiga modalitas, satu aturan keputusan",
+              "Sensor dibaca, modalitas direkomendasikan, pengguna tetap memutuskan.", 4)
 
 mods = [
-    ("TEKS", "Jawaban panjang, teknis, dan perlu dibaca ulang.", BLUE),
-    ("SUARA", "Cepat, hands-free, cocok saat tangan dan mata terbatas.", NAVY),
-    ("AVATAR", "Lebih personal untuk wawancara, konsultasi, atau refleksi.", ORANGE),
+    ("TEKS", "Aman saat bandwidth <= 2 Mbps atau kebisingan > 65 dB.", BLUE),
+    ("SUARA", "Dipakai saat bandwidth > 2 Mbps dan kebisingan <= 65 dB (di luar syarat Avatar).", NAVY),
+    ("AVATAR", "Dipakai saat bandwidth > 4 Mbps dan kebisingan <= 50 dB.", ORANGE),
 ]
 for i, (name, desc, col) in enumerate(mods):
     x = 0.7 + i * 4.07
@@ -352,13 +354,13 @@ for i, (name, desc, col) in enumerate(mods):
     text(s, x + 0.32, 2.22, 1.6, 0.5, name, size=22, bold=True, color=col, spc=80)
     text(s, x + 0.32, 2.85, 3.05, 0.95, desc, size=11.5, color=MUTED, line=1.3)
 
-text(s, 0.7, 4.3, 6.0, 0.28, "ALUR KEPUTUSAN (HITL)", size=9.5, bold=True,
+text(s, 0.7, 4.3, 6.0, 0.28, "ALUR KEPUTUSAN", size=9.5, bold=True,
      color=ORANGE, spc=240)
 
 steps = [
-    ("Rekomendasi sistem", "modalitas + alasan + keyakinan", SOFT, NAVY),
-    ("Terima / Tolak", "pengguna memutuskan", CARD, NAVY),
-    ("Eksekusi + log", "jawaban, media, evaluation_log", SOFT, NAVY),
+    ("Baca sensor", "bandwidth (Mbps) + kebisingan (dB)", SOFT, NAVY),
+    ("Rekomendasi / inisiatif", "aturan mutlak + alasan", CARD, NAVY),
+    ("Konfirmasi + eksekusi", "terima/tolak, lalu jawaban AI", SOFT, NAVY),
 ]
 xs = [0.7, 4.86, 9.02]
 for i, (head, sub, fill, col) in enumerate(steps):
@@ -371,23 +373,22 @@ for xa in (4.12, 8.28):
     rect(s, xa, 4.95, 0.6, 0.4, ORANGE, shape_type=MSO_SHAPE.RIGHT_ARROW)
 
 text(s, 0.7, 5.95, 11.9, 0.55,
-     "Rekomendasi dijalankan setelah pengguna menekan terima. Eksepsi: lima respons tidak memuaskan "
-     "memicu auto-switch satu tingkat, dengan notifikasi dan undo.",
+     "Saat chat dimulai / 'Bantu pilih mode', sistem mengecek sensor dan memberi rekomendasi. "
+     "Perpindahan modalitas tetap menunggu konfirmasi pengguna (HITL).",
      size=11.5, color=MUTED, line=1.25)
 
-notes(s, "Jelaskan tiga modalitas dengan satu contoh masing-masing, lalu tegaskan alur "
-         "HITL: rekomendasi → terima/tolak → eksekusi dan pencatatan. Sebut auto-switch "
-         "sebagai eksepsi berbatas, bukan jalur utama.")
+notes(s, "Tunjukkan pemetaan sederhana: sensor -> aturan mutlak -> rekomendasi. "
+         "Tekankan HITL: sistem boleh mengusulkan/inisiatif, tapi eksekusi setelah konfirmasi.")
 
 # ================================================================ 5. ARSITEKTUR
 s = new_slide("Arsitektur", "Arsitektur dan tech stack",
-              "Satu layanan FastAPI menjadi backend sekaligus middleware.", 5)
+              "Frontend membaca sensor; backend menerapkan aturan mutlak dan menghasilkan jawaban.", 5)
 
 layers = [
-    ("Frontend", "Next.js · React · TypeScript · Tailwind CSS", BLUE),
-    ("API layer", "FastAPI — /recommend · /confirm · /switch/request · /switch/confirm", NAVY),
-    ("Decision engine", "extractor.py (Qwen + guardrail) · engine.py (skor & confidence)", NAVY),
-    ("Data & media", "SQLite / Postgres · Ollama (Qwen 2.5 3B) · Edge-TTS", BLUE),
+    ("Frontend", "Next.js - Web Audio API (dB) + Browser Network Information API (downlink)", BLUE),
+    ("API layer", "FastAPI - /recommend - /confirm - /api/disiai/* proxy", NAVY),
+    ("Decision engine", "extractor.py (normalisasi sensor) - engine.py (aturan mutlak bandwidth x noise)", NAVY),
+    ("Data & AI", "SQLite/Postgres - Qwen 2.5 3B (jawaban) - Edge-TTS / avatar mock", BLUE),
 ]
 y = 1.95
 for name, sub, col in layers:
@@ -403,10 +404,10 @@ text(s, 7.45, 2.14, 4.8, 0.3, "TECH STACK", size=9.5, bold=True, color=ORANGE, s
 stack = [
     ("Frontend", "Next.js, React, TypeScript, Tailwind"),
     ("Backend", "FastAPI, Uvicorn, Pydantic"),
-    ("LLM", "Qwen 2.5 3B Instruct via Ollama"),
-    ("Suara", "Web Speech API (masuk) · Edge-TTS (keluar)"),
-    ("Database", "SQLite default · Postgres/Neon"),
-    ("Avatar", "CSS mock + envelope audio"),
+    ("Sensor BW", "navigator.connection.downlink / speedtest-cli"),
+    ("Sensor noise", "Web Audio API (getUserMedia + AnalyserNode)"),
+    ("LLM", "Qwen 2.5 3B via Ollama (jawaban saja)"),
+    ("Output", "Edge-TTS, avatar mock, SQLite/Postgres log"),
 ]
 yy = 2.52
 for i, (k, v) in enumerate(stack):
@@ -417,26 +418,24 @@ for i, (k, v) in enumerate(stack):
     yy += 0.66
 
 text(s, 0.7, 6.42, 11.9, 0.3,
-     "Qwen dipakai untuk mengekstrak konteks dan menulis jawaban; penentu modalitas adalah rule engine, bukan LLM.",
+     "Qwen dipakai untuk menghasilkan jawaban AI; penentu modalitas adalah rule engine bandwidth x kebisingan.",
      size=10, color=MUTED, italic=True)
 
-notes(s, "Tekankan bahwa FE adalah test client, fokus metodologi ada di backend. "
-         "Sebutkan bahwa tidak ada RAG atau fine-tuning.")
+notes(s, "Tekankan pemisahan tanggung jawab: sensor -> rule engine -> rekomendasi; Qwen hanya generasi jawaban.")
 
 # ================================================================ 6. USER FLOW
-s = new_slide("Alur pengguna", "Alur pengguna: dari pesan ke keputusan",
-              "Tujuh langkah, dengan persetujuan manusia di tengahnya.", 6)
+s = new_slide("Alur pengguna", "Alur pengguna: dari sensor ke modalitas",
+              "Saat masuk/chat pertama, sistem mengecek kondisi lalu memberi rekomendasi.", 6)
 
 flow = [
-    ("Pilih mode / isi wizard", "Teks, suara, atau avatar"),
-    ("Kirim pesan", "Teks atau transkrip suara + bandwidth"),
-    ("POST /recommend", "Ekstraksi konteks, skor, simpan metadata"),
-    ("Kartu rekomendasi", "Muncul saat wizard / minta pindah"),
-    ("Terima / Tolak", "Keputusan pengguna dicatat"),
-    ("POST /confirm", "Jawaban + media sesuai keputusan"),
-    ("evaluation_log", "Rekomendasi, keputusan, latensi"),
+    ("Masuk / mulai chat", "Frontend minta izin mic (untuk sampling dB)"),
+    ("Baca sensor", "downlink Mbps + kebisingan dB"),
+    ("POST /recommend", "Engine normalisasi + aturan mutlak"),
+    ("Kartu rekomendasi", "Tampil saat 'Bantu pilih mode' / inisiatif"),
+    ("Terima / Tolak", "Pengguna memutuskan (HITL)"),
+    ("POST /confirm", "Jawaban AI + media sesuai modalitas"),
+    ("Log tersimpan", "Konteks sensor, rekomendasi, keputusan"),
 ]
-line = rect(s, 1.02, 2.12, 0.016, 4.3, LINE, shape_type=MSO_SHAPE.RECTANGLE)
 yy = 1.98
 for i, (head, sub) in enumerate(flow):
     circ = rect(s, 0.85, yy + 0.04, 0.36, 0.36, NAVY if i not in (3, 4) else ORANGE,
@@ -457,30 +456,29 @@ for i, (head, sub) in enumerate(flow):
 card(s, 7.0, 1.95, 5.62, 2.9)
 text(s, 7.3, 2.16, 5.0, 0.3, "CATATAN PENTING", size=9.5, bold=True, color=ORANGE, spc=240)
 text(s, 7.3, 2.5, 5.0, 2.1,
-     "Pada chat biasa, kartu rekomendasi tidak muncul. Frontend tetap memanggil "
-     "/recommend untuk mencatat konteks, lalu /confirm pada mode yang sudah dipilih pengguna.\n\n"
-     "Artinya, pemilihan mode di chat biasa tetap manual — bukan switch otomatis.",
+     "Parameter keputusan hanya bandwidth dan kebisingan. "
+     "Sistem dapat memberi inisiatif saat kondisi berubah, tetapi tetap menunggu konfirmasi pengguna.\n\n"
+     "Qwen 2.5 (Ollama) dipakai untuk menghasilkan jawaban, bukan menilai kepuasan respons.",
      size=10.5, color=MUTED, line=1.35)
 
 text(s, 7.0, 5.15, 5.6, 0.24, "CONTOH", size=9.5, bold=True, color=BLUE, spc=240)
-chip(s, 7.0, 5.45, 5.6, 0.5, "“Sibuk menyetir, segera jawab singkat.”", fill=SOFT, size=10.5)
+chip(s, 7.0, 5.45, 5.6, 0.5, "BW 3 Mbps, noise 58 dB -> rekomendasi Voice", fill=SOFT, size=10.5)
 text(s, 7.0, 6.08, 5.6, 0.5,
-     "→ hands-free + urgensi tinggi  →  rekomendasi Voice  →  pengguna menerima",
+     "-> kombinasi valid (di luar Text/Avatar mutlak) -> pengguna menerima",
      size=9.5, color=NAVY, bold=True)
 
-notes(s, "Jelaskan alur sambil menunjuk nomor. Tegaskan bahwa langkah 4 dan 5 hanya "
-         "muncul pada wizard atau permintaan pindah eksplisit.")
+notes(s, "Jelaskan alur sensor ke rekomendasi. Sebut bahwa 'Bantu pilih mode' tetap ada; sensor dipakai saat masuk/mulai chat.")
 
 # ================================================================ 7. DECISION ENGINE
-s = new_slide("Decision engine", "Decision engine: konteks menjadi skor",
-              "Qwen membaca konteks; engine yang menentukan modalitas.", 7)
+s = new_slide("Decision engine", "Aturan mutlak bandwidth x kebisingan",
+              "Deterministik: input sensor sama menghasilkan rekomendasi yang sama.", 7)
 
-card(s, 0.7, 1.95, 6.75, 3.55)
-text(s, 1.0, 2.14, 6.0, 0.3, "ATURAN SKOR", size=9.5, bold=True, color=ORANGE, spc=240)
+card(s, 0.7, 1.95, 6.75, 4.8)
+text(s, 1.0, 2.14, 6.0, 0.3, "ATURAN BATAS MUTLAK", size=9.5, bold=True, color=ORANGE, spc=240)
 rows = [
-    ("TEKS", "teknis, pesan panjang, ruang publik, bandwidth rendah", BLUE),
-    ("SUARA", "hands-free, urgent, pesan singkat, tidak nyaman mengetik", NAVY),
-    ("AVATAR", "interpersonal, privat, bandwidth tinggi", ORANGE),
+    ("TEKS", "Bandwidth <= 2,0 Mbps ATAU kebisingan > 65,0 dB", BLUE),
+    ("AVATAR", "Bandwidth > 4,0 Mbps DAN kebisingan <= 50,0 dB", ORANGE),
+    ("SUARA", "Bandwidth > 2,0 Mbps DAN kebisingan <= 65,0 dB (di luar syarat Avatar)", NAVY),
 ]
 yy = 2.55
 for name, desc, col in rows:
@@ -489,70 +487,59 @@ for name, desc, col in rows:
     text(s, 1.22, yy + 0.32, 5.9, 0.55, desc, size=10.5, color=MUTED, line=1.2)
     yy += 0.98
 
-text(s, 0.7, 5.66, 6.75, 0.26, "ATURAN KHUSUS", size=9.5, bold=True, color=ORANGE, spc=240)
-chips = [
-    ("Permintaan eksplisit", 3.0),
-    ("Negasi modalitas", 2.55),
-]
-xx = 0.7
-for label, wdt in chips:
-    chip(s, xx, 5.98, wdt, 0.5, label, fill=CARD, color=NAVY, size=9.5)
-    xx += wdt + 0.15
+text(s, 1.0, 5.45, 6.0, 0.3, "KATEGORI SENSOR", size=9.5, bold=True, color=BLUE, spc=240)
+text(s, 1.0, 5.8, 6.2, 0.9,
+     "Bandwidth: lambat <=2,0; sedang >2,0-4,0; cepat >4,0 Mbps\n"
+     "Kebisingan: tenang <=50,0; sedang >50,0-65,0; bising >65,0 dB",
+     size=10.5, color=MUTED, line=1.3)
 
-text(s, 0.7, 6.58, 6.75, 0.3,
-     "Tie-break: Teks → Suara → Avatar", size=9.5, bold=True, color=MUTED)
-
-card(s, 7.7, 1.95, 4.93, 4.53)
+card(s, 7.7, 1.95, 4.93, 4.8)
 text(s, 7.98, 2.14, 4.4, 0.3, "CONTOH KEPUTUSAN", size=9.5, bold=True, color=ORANGE, spc=240)
 text(s, 7.98, 2.48, 4.4, 0.75,
-     "“Sibuk menyetir,\nsegera jawab singkat.”", size=12.5, bold=True, color=INK, line=1.2)
-chip(s, 7.98, 3.3, 1.75, 0.4, "hands-free", fill=SOFT, size=9)
-chip(s, 9.86, 3.3, 1.6, 0.4, "urgent", fill=SOFT, size=9)
-text(s, 7.98, 3.9, 4.3, 0.26, "Skor: voice 1,65 · text 0,00 · avatar 0,00", size=9.5, color=MUTED)
-rect(s, 7.98, 4.25, 4.3, 0.72, SOFT, radius=0.1)
-text(s, 8.16, 4.37, 2.2, 0.3, "Rekomendasi: Voice", size=11, bold=True, color=NAVY)
-text(s, 8.16, 4.66, 3.9, 0.24, "keyakinan 95% · switch text → voice", size=9, color=MUTED)
-text(s, 7.98, 5.2, 4.3, 0.26, "Pengguna menekan Terima", size=10, color=MUTED)
-rect(s, 7.98, 5.52, 4.3, 0.55, NAVY, radius=0.14)
-text(s, 8.16, 5.64, 3.9, 0.28, "→ jawaban voice + log tersimpan", size=10,
-     bold=True, color=CARD)
+     "Koneksi sedang, tempat sedang\n(3 Mbps, 58 dB)", size=12.5, bold=True, color=INK, line=1.2)
+chip(s, 7.98, 3.35, 1.65, 0.4, "BW sedang", fill=SOFT, size=9)
+chip(s, 9.76, 3.35, 1.65, 0.4, "noise sedang", fill=SOFT, size=9)
+text(s, 7.98, 3.95, 4.3, 0.26, "Bukan Text mutlak, bukan Avatar mutlak", size=9.5, color=MUTED)
+rect(s, 7.98, 4.3, 4.3, 0.72, SOFT, radius=0.1)
+text(s, 8.16, 4.42, 2.4, 0.3, "Rekomendasi: Voice", size=11, bold=True, color=NAVY)
+text(s, 8.16, 4.72, 3.9, 0.24, "rule: voice_balanced (confidence 1.0)", size=9, color=MUTED)
+text(s, 7.98, 5.25, 4.3, 0.26, "Pengguna menekan Terima", size=10, color=MUTED)
+rect(s, 7.98, 5.58, 4.3, 0.55, NAVY, radius=0.14)
+text(s, 8.16, 5.7, 3.9, 0.28, "-> mode voice + jawaban AI", size=10, bold=True, color=CARD)
 
-notes(s, "Jangan sebut Qwen sebagai penentu modalitas. Tunjukkan satu contoh konkret "
-         "dan jelaskan alasan skornya secara singkat.")
+notes(s, "Jelaskan tabel aturan mutlak. Tekankan deterministik: bukan skor probabilistik, tapi aturan batas.")
 
 # ================================================================ 8. UI
 s = new_slide("Antarmuka", "Tampilan antarmuka",
-              "Satu halaman, tiga mode, dan kartu rekomendasi yang muncul saat dibutuhkan.", 8)
+              "Kartu rekomendasi menampilkan alasan sensor, target modalitas, dan tombol konfirmasi.", 8)
 
 shots = [
-    ("ui-voice.png", "Rekomendasi suara", "Kartu menampilkan alasan, keyakinan, dan tombol terima."),
-    ("ui-avatar.png", "Rekomendasi avatar", "Untuk simulasi wawancara; tetap menunggu persetujuan."),
-    ("ui-text.png", "Mode teks", "Jawaban teknis dan bukti evaluation_log tersimpan."),
+    ("ui-voice.png", "Rekomendasi suara", "Contoh saat sistem menyarankan Voice."),
+    ("ui-avatar.png", "Rekomendasi avatar", "Contoh saat kondisi cocok untuk Avatar."),
+    ("ui-text.png", "Mode teks", "Contoh mode aman saat kondisi tidak mendukung voice/avatar."),
 ]
 for i, (fn, cap, desc) in enumerate(shots):
     x = 0.7 + i * 4.07
     card(s, x, 1.95, 3.72, 3.9)
-    slide = s
-    slide.shapes.add_picture(str(ASSETS / fn), Inches(x + 0.12), Inches(2.07),
+    s.shapes.add_picture(str(ASSETS / fn), Inches(x + 0.12), Inches(2.07),
                              Inches(3.48), Inches(2.86))
     text(s, x + 0.24, 5.02, 3.3, 0.28, cap, size=11, bold=True, color=NAVY)
     text(s, x + 0.24, 5.32, 3.28, 0.45, desc, size=9, color=MUTED, line=1.2)
 
 text(s, 0.7, 6.1, 11.9, 0.5,
-     "Tangkapan layar asli prototipe. Percakapan pada demo adalah data sintetis, bukan data responden.",
+     "Tangkapan layar prototipe. Percakapan pada demo adalah data sintetis, bukan data responden.",
      size=10, color=MUTED, italic=True)
 
-notes(s, "Tunjukkan tiga keadaan utama, bukan semua halaman. Fokus pada kartu rekomendasi "
-         "dan bukti bahwa keputusan pengguna tercatat.")
+notes(s, "Tunjukkan bahwa UI menampilkan rekomendasi dan menunggu persetujuan. Jelaskan contoh sensor jika ada.")
 
 # ================================================================ 9. HASIL
-s = new_slide("Evaluasi", "Hasil evaluasi awal",
-              "Run 2 Des 2026 (sebelum revisi classifier) · 15 skenario berlabel · masih in-sample.", 9)
+s = new_slide("Evaluasi", "Hasil pengujian (versi sensor bandwidth x kebisingan)",
+              "Uji konformansi rule engine: 15 Des 2026 (skenario) + benchmark 13 Des 2026.", 9)
 
 stats = [
-    ("15/15", "Akurasi routing", "15 skenario berlabel"),
-    ("18/18", "Keputusan HITL tercatat", "jalur rekomendasi normal"),
-    ("11,96 s", "Rata-rata /recommend", "median 11,72 s"),
+    ("9/9", "Skenario penggunaan", "sesuai aturan mutlak"),
+    ("27/27", "Deteksi switching", "3 mode aktif x 9 skenario"),
+    ("9,89 us", "Latensi engine rata-rata", "median 9,40 us, P95 13,00 us"),
 ]
 for i, (big, label, sub) in enumerate(stats):
     x = 0.7 + i * 4.07
@@ -561,73 +548,60 @@ for i, (big, label, sub) in enumerate(stats):
     text(s, x + 0.28, 2.76, 3.2, 0.28, label, size=10.5, bold=True, color=INK)
     text(s, x + 0.28, 3.04, 3.2, 0.24, sub, size=8.5, color=MUTED)
 
-text(s, 0.7, 3.75, 6.2, 0.28, "PERBANDINGAN BASELINE", size=9.5, bold=True,
+text(s, 0.7, 3.75, 6.2, 0.28, "RINGKASAN BUKTI", size=9.5, bold=True,
      color=ORANGE, spc=240)
+card(s, 0.7, 4.1, 7.2, 2.25)
+bullets(s, 1.0, 4.35, 6.6, 1.9, [
+    ("22/22 ", "konformansi matriks+batas+sensor parsial (benchmark engine-only)."),
+    ("66/66 ", "deteksi switch pada 22 kasus x 3 mode aktif."),
+    ("100% ", "sesuai aturan yang didefinisikan (bukan akurasi empiris pengguna/sensor fisik)."),
+], size=10.5, gap=8)
 
-bars = [
-    ("Tanpa switch (pertahankan mode)", 13.3, RGBColor(0xC9, 0xD6, 0xE4)),
-    ("Satu modalitas saja", 33.3, RGBColor(0x9D, 0xC2, 0xE8)),
-    ("DISIAI (adaptif)", 100.0, NAVY),
-]
-bx, by = 0.7, 4.12
-maxw = 6.6
-for label, pct, col in bars:
-    text(s, bx, by, 4.6, 0.26, label, size=9.5, color=MUTED)
-    text(s, 7.35, by - 0.02, 0.75, 0.3, f"{pct:.1f}%".replace(".", ","), size=9.5,
-         bold=True, color=NAVY, align=PP_ALIGN.RIGHT)
-    rect(s, bx, by + 0.3, maxw, 0.3, RGBColor(0xEA, 0xF2, 0xFA), radius=0.5)
-    if pct > 0:
-        rect(s, bx, by + 0.3, max(maxw * pct / 100, 0.18), 0.3, col, radius=0.5)
-    by += 0.72
+card(s, 8.15, 3.75, 4.48, 2.6)
+text(s, 8.4, 3.95, 3.9, 0.28, "CARA MEMBACA", size=9.5, bold=True, color=BLUE, spc=240)
+bullets(s, 8.4, 4.28, 3.95, 2.0, [
+    "Ini konformansi logika terhadap aturan, bukan uji sensor fisik.",
+    "Latensi adalah komputasi engine saja, bukan end-to-end.",
+    "Usability testing responden belum dijalankan (n=0).",
+], size=9.5, gap=6)
 
-card(s, 8.35, 3.72, 4.28, 2.62)
-text(s, 8.6, 3.9, 3.8, 0.28, "CARA MEMBACA", size=9.5, bold=True, color=BLUE, spc=240)
-bullets(s, 8.6, 4.22, 3.75, 2.05, [
-    "Angka 100% masih in-sample: aturan disetel pada skenario yang sama.",
-    "Belum ada uji generalisasi ke pengguna baru.",
-    "Auto-switch diuji terpisah: 3/3 kasus lulus dengan fallback leksikon.",
-    "Usability testing belum dijalankan.",
-], size=9.5, gap=5)
-
-notes(s, "Sebut angka dengan jujur: 15/15 in-sample, bukan klaim generalisasi. "
-         "Jelaskan bahwa 5 dari 18 skenario memang dirancang untuk ditolak. "
-         "Bukti eskalasi memakai fallback leksikon, bukan akurasi Qwen.")
+notes(s, "Sampaikan jujur: angka 100% adalah konformansi aturan deterministik. "
+         "Latensi mikrodetik hanya fungsi engine, belum termasuk sensor/HTTP/LLM/TTS/UI.")
 
 # ================================================================ 10. BATASAN
 s = new_slide("Batasan", "Batasan dan rencana pengembangan",
-              "Apa yang sudah berjalan, dan apa yang belum.", 10)
+              "Apa yang sudah dibuktikan, dan apa yang belum.", 10)
 
 card(s, 0.7, 1.95, 5.85, 4.7)
 text(s, 1.0, 2.16, 5.2, 0.3, "BATASAN SAAT INI", size=9.5, bold=True, color=ORANGE, spc=240)
 bullets(s, 1.0, 2.52, 5.25, 3.9, [
-    ("Akurasi 100% masih in-sample. ", "Aturan disetel pada 15 skenario yang sama."),
-    ("Avatar masih mock on-demand. ", "Belum real-time, belum lip-sync penuh."),
-    ("Usability testing belum dijalankan. ", "Baru tersedia protokol dan instrumen."),
-    ("Kualitas isi jawaban Qwen dan akurasi classifier kepuasan belum dievaluasi. ", "Fokus evaluasi pada routing dan HITL."),
-], size=11, gap=12)
+    ("Akurasi = konformansi aturan. ", "Belum membuktikan akurasi sensor fisik (dB SPL terkalibrasi/speedtest nyata)."),
+    ("Latensi belum end-to-end. ", "Belum termasuk sampling mic, network test, HTTP, DB, Qwen, TTS, UI."),
+    ("Usability belum dijalankan. ", "Belum ada SUS, task success, waktu tugas, atau preferensi responden."),
+    ("Avatar masih mock. ", "Belum real-time/lip-sync penuh."),
+], size=11, gap=10)
 
 card(s, 6.78, 1.95, 5.85, 4.7)
 text(s, 7.08, 2.16, 5.2, 0.3, "RENCANA LANJUT", size=9.5, bold=True, color=BLUE, spc=240)
 bullets(s, 7.08, 2.52, 5.25, 3.9, [
-    ("Uji usability 5–8 responden ", "dengan skenario manual vs adaptif."),
-    ("Optimasi latensi /recommend. ", "Ekstraksi saat mode sudah dipilih bisa dilewati."),
-    ("Avatar lebih realistis ", "setelah alur HITL terbukti stabil."),
+    ("Uji end-to-end sensor ", "(browser downlink + mic dB + speedtest backend) dengan bukti screenshot/log."),
+    ("Jalankan usability testing ", "dengan responden nyata dan analisis SUS/task metrics."),
+    ("Uji latensi end-to-end ", "dari input sensor sampai jawaban tampil/terdengar."),
 ], size=11, gap=12, bullet_color="3477C6")
 
 text(s, 0.7, 6.05, 11.9, 0.5,
-     "Batasan ini disebut terbuka agar hasil tidak dibaca melebihi bukti yang tersedia.",
+     "Batasan disebut terbuka agar klaim tidak melebihi bukti yang tersedia.",
      size=10, color=MUTED, italic=True)
 
-notes(s, "Jangan menutupi batasan. Justru ini menunjukkan pemahaman metodologis: "
-         "bedakan in-sample, mock, dan usability yang belum dijalankan.")
+notes(s, "Jangan menutupi batasan. Bedakan konformansi logika, pengukuran sensor fisik, latensi end-to-end, dan usability.")
 
 # ================================================================ 11. KESIMPULAN
 s = new_slide("Kesimpulan", "Kesimpulan", "Tiga hal yang bisa dibawa pulang dari proyek ini.", 11)
 
 points = [
-    ("Rekomendasi berbasis konteks berjalan. ", "Engine memetakan sinyal percakapan ke teks, suara, atau avatar."),
-    ("Kendali tetap pada pengguna. ", "18 dari 18 keputusan tercatat; auto-switch berbatas dan dapat di-undo."),
-    ("Fondasi untuk pengembangan lanjut. ", "Arsitektur, log, dan instrumen evaluasi sudah siap diuji ke pengguna."),
+    ("Aturan sensor berjalan. ", "Engine bandwidth x kebisingan merekomendasikan Text/Voice/Avatar sesuai 9/9 skenario uji."),
+    ("Kendali tetap pada pengguna. ", "Rekomendasi/inisiatif muncul, tetapi perpindahan modalitas menunggu konfirmasi (HITL)."),
+    ("Bukti dan batasan terdokumentasi. ", "Ada bukti konformansi + latensi engine; usability dan end-to-end sensor masih tahap berikutnya."),
 ]
 yy = 2.0
 for i, (lead, rest) in enumerate(points):
@@ -639,19 +613,19 @@ for i, (lead, rest) in enumerate(points):
 panel = rect(s, 8.35, 1.95, 4.28, 4.55, NAVY_DARK, radius=0.05)
 text(s, 8.65, 2.25, 3.7, 0.3, "TERIMA KASIH", size=10, bold=True, color=ORANGE, spc=300)
 text(s, 8.65, 2.65, 3.7, 0.5, "DISIAI", size=30, bold=True, color=CARD)
-text(s, 8.65, 3.25, 3.7, 0.3, "Proyek Individu · 2026", size=10, color=PALE_TXT)
+text(s, 8.65, 3.25, 3.7, 0.3, "Proyek Individu - 2026", size=10, color=PALE_TXT)
 rect(s, 8.65, 3.7, 1.6, 0.02, RGBColor(0x3C, 0x56, 0x8F), shape_type=MSO_SHAPE.RECTANGLE)
-text(s, 8.65, 3.92, 3.7, 0.3, "[Nama Mahasiswa] · [NIM]", size=11, bold=True, color=CARD)
+text(s, 8.65, 3.92, 3.7, 0.3, "[Nama Mahasiswa] - [NIM]", size=11, bold=True, color=CARD)
 text(s, 8.65, 4.26, 3.7, 0.28, "[Program Studi]", size=9.5, color=PALE_TXT)
 text(s, 8.65, 4.56, 3.7, 0.28, "Dosen Pembimbing: [Nama Dosen]", size=9, color=PALE_TXT)
 text(s, 8.65, 4.86, 3.7, 0.6,
      "Departemen Teknik Elektro dan\nTeknologi Informasi (DTETI)",
      size=9, color=PALE_TXT, line=1.3)
 
-notes(s, "Tutup dengan tiga poin ini, lalu buka sesi tanya jawab. Siapkan jawaban singkat "
-         "untuk pertanyaan tentang in-sample, peran Qwen, dan avatar mock.")
+notes(s, "Tutup dengan tiga poin: aturan sensor berjalan, HITL tetap, bukti ada tapi batasan jelas. "
+         "Siapkan jawaban soal perbedaan konformansi aturan vs akurasi sensor fisik/usability.")
 
 # ---------------------------------------------------------------- simpan
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(OUT)
-print(f"OK: {OUT} ({OUT.stat().st_size / 1024:.0f} KB, {len(prs.slides.__iter__.__self__._sldIdLst)} slide)")
+print(f"OK: {OUT} ({OUT.stat().st_size / 1024:.0f} KB, {len(prs.slides)} slides)")

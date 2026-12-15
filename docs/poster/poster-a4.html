@@ -257,11 +257,11 @@
     <div class="kicker">Prototipe Skripsi &middot; 2026</div>
 
     <h1>DISI<em>AI</em></h1>
-    <div class="subtitle">Chat multimodal adaptif dengan rekomendasi modalitas dan kendali manusia</div>
+    <div class="subtitle">Chat multimodal adaptif dengan rekomendasi modalitas berbasis bandwidth dan kebisingan</div>
 
     <div class="hero">
       <img src="assets/ui-voice.png" alt="Antarmuka DISIAI menampilkan rekomendasi modalitas suara">
-      <div class="tag">Rekomendasi + HITL</div>
+      <div class="tag">Sensor + HITL</div>
     </div>
   </header>
 
@@ -274,9 +274,9 @@
     <h2>Latar Belakang</h2>
     <div class="rule"></div>
     <p>
-      Antarmuka chat umumnya memaksa <b>satu modalitas untuk semua situasi</b>. Membaca teks panjang
-      saat menyetir, mendengarkan suara di ruang publik, atau menunggu avatar saat butuh jawaban cepat
-      adalah bentuk ketidakcocokan modalitas. DISIAI membaca konteks pesan dan kondisi pengguna, lalu
+      Antarmuka chat umumnya memaksa <b>satu modalitas untuk semua situasi</b>. Koneksi lambat,
+      lingkungan bising, atau kebutuhan interaksi yang berbeda membuat teks, suara, dan avatar tidak selalu cocok.
+      DISIAI membaca <b>bandwidth (Mbps)</b> dan <b>kebisingan (dB)</b>, lalu
       <b>merekomendasikan modalitas yang lebih sesuai</b> &mdash; tanpa mengambil alih keputusan.
     </p>
   </section>
@@ -285,46 +285,46 @@
     <div class="left">
       <div class="sec"><span class="bar"></span><h3>Tujuan</h3></div>
       <ul class="goals">
-        <li>Membangun prototipe chat multimodal <b>teks, suara, dan avatar</b> yang adaptif terhadap konteks.</li>
-        <li>Menempatkan keputusan pindah modalitas pada pengguna lewat <b>accept / reject (HITL)</b>.</li>
-        <li>Mengukur akurasi rekomendasi, latensi, dan kelengkapan log keputusan.</li>
+        <li>Membangun prototipe chat multimodal <b>teks, suara, dan avatar</b> yang adaptif terhadap kondisi sensor.</li>
+        <li>Menerapkan aturan mutlak <b>bandwidth &times; kebisingan</b> dengan keputusan pindah modalitas tetap lewat <b>HITL</b>.</li>
+        <li>Menguji konformansi logika (skenario + benchmark) dan mendokumentasikan status usability.</li>
       </ul>
 
       <div class="sec" style="margin-top:54px"><span class="bar"></span><h3>Keunggulan</h3></div>
       <div class="adv">
         <div class="item">
-          <h4>Rekomendasi Berbasis Konteks</h4>
-          <p>Intent, urgensi, situasi, bandwidth, dan kenyamanan mengetik menjadi dasar skor.</p>
+          <h4>Rekomendasi Berbasis Sensor</h4>
+          <p>Bandwidth (Mbps) dan kebisingan (dB) dipetakan oleh aturan mutlak ke Text, Voice, atau Avatar.</p>
         </div>
         <div class="item">
-          <h4>Kendali + Eskalasi Berbatas</h4>
-          <p>Rekomendasi dijalankan setelah persetujuan. Setelah 5 respons tidak memuaskan, sistem naik satu tingkat dengan notifikasi dan undo.</p>
+          <h4>Kendali Pengguna (HITL)</h4>
+          <p>Sistem dapat memberi rekomendasi/inisiatif saat kondisi berubah, tetapi perpindahan tetap menunggu persetujuan pengguna.</p>
         </div>
         <div class="item">
           <h4>Tiga Modalitas</h4>
-          <p>Teks, suara (TTS), dan avatar demo dalam satu percakapan yang konsisten.</p>
+          <p>Teks, suara (TTS), dan avatar mock dalam satu alur percakapan yang konsisten.</p>
         </div>
         <div class="item">
           <h4>Jejak Keputusan</h4>
-          <p>Setiap rekomendasi dan keputusan tercatat di evaluation_log.</p>
+          <p>Rekomendasi, nilai sensor, keputusan, dan hasil eksekusi dapat dicatat untuk evaluasi.</p>
         </div>
       </div>
 
       <div class="note">
         <h4>Batasan</h4>
-        <p>Avatar masih <b>mock on-demand</b>; akurasi 100% masih <b>in-sample</b> (15 skenario berlabel);
-        auto-switch baru diuji <b>3/3 kasus</b> dengan fallback leksikon; usability testing belum dijalankan.</p>
+        <p>Avatar masih <b>mock</b>; akurasi 9/9 adalah <b>konformansi aturan</b> (bukan akurasi sensor fisik/usability);
+        latensi 9,89 &micro;s adalah <b>komputasi engine</b> saja; usability testing belum dijalankan (n=0).</p>
       </div>
     </div>
 
     <div class="right">
       <div class="sec"><span class="bar"></span><h3>Cara Kerja</h3></div>
       <div class="steps">
-        <div class="step"><div class="num">1</div><div class="txt">Pengguna mengirim <b>teks atau transkrip suara</b>, bersama mode aktif dan bandwidth.</div></div>
-        <div class="step"><div class="num">2</div><div class="txt">Qwen mengekstrak <b>intent, urgensi, dan situasi</b>; guardrail deterministik mengoreksi kata kunci eksplisit.</div></div>
-        <div class="step"><div class="num">3</div><div class="txt">Engine memberi <b>skor teks, suara, dan avatar</b>; skor tertinggi menjadi rekomendasi.</div></div>
-        <div class="step"><div class="num">4</div><div class="txt">Pengguna <b>menerima atau menolak</b>. Setelah 5 respons tidak memuaskan, sistem <b>naik satu tingkat otomatis</b> dengan notifikasi dan undo.</div></div>
-        <div class="step"><div class="num">5</div><div class="txt">Jawaban dan media dieksekusi, lalu <b>keputusan dicatat</b> di evaluation_log.</div></div>
+        <div class="step"><div class="num">1</div><div class="txt">Frontend membaca <b>bandwidth</b> (Browser Network Information API / speedtest) dan <b>kebisingan</b> (Web Audio API mic).</div></div>
+        <div class="step"><div class="num">2</div><div class="txt">Backend menormalisasi nilai sensor (Mbps, dB) lalu menerapkan <b>aturan mutlak</b> bandwidth &times; kebisingan.</div></div>
+        <div class="step"><div class="num">3</div><div class="txt">Engine mengembalikan rekomendasi <b>Text / Voice / Avatar</b> beserta alasan aturan.</div></div>
+        <div class="step"><div class="num">4</div><div class="txt">Pengguna <b>menerima atau menolak</b>. Sistem boleh memberi inisiatif, tetapi eksekusi tetap menunggu konfirmasi.</div></div>
+        <div class="step"><div class="num">5</div><div class="txt">Jawaban AI (Qwen) + media (TTS/avatar) dieksekusi, lalu hasil dan konteks dapat dicatat.</div></div>
       </div>
 
       <div class="shot">
@@ -336,19 +336,19 @@
 
   <section class="stats">
     <div class="cell">
-      <div class="big">15<small>/15</small></div>
-      <div class="lbl">Akurasi routing</div>
-      <div class="sub">15 skenario berlabel &middot; in-sample</div>
+      <div class="big">9<small>/9</small></div>
+      <div class="lbl">Skenario sesuai aturan</div>
+      <div class="sub">uji bandwidth &times; kebisingan &middot; 15 Des 2026</div>
     </div>
     <div class="cell">
-      <div class="big">18<small>/18</small></div>
-      <div class="lbl">Keputusan HITL tercatat</div>
-      <div class="sub">jalur rekomendasi normal</div>
+      <div class="big">27<small>/27</small></div>
+      <div class="lbl">Deteksi switching sesuai</div>
+      <div class="sub">3 mode aktif &times; 9 skenario</div>
     </div>
     <div class="cell">
-      <div class="big">11,96<small>s</small></div>
-      <div class="lbl">Rata-rata /recommend</div>
-      <div class="sub">run 2 Desember 2026</div>
+      <div class="big">9,89<small>&micro;s</small></div>
+      <div class="lbl">Latensi engine rata-rata</div>
+      <div class="sub">engine-only &middot; bukan end-to-end</div>
     </div>
   </section>
 

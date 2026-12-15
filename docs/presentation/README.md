@@ -1,8 +1,8 @@
 # Presentasi DISIAI (Proyek Individu)
 
 Deck 16:9 untuk presentasi Proyek Individu. Sebelas slide, bahasa Indonesia,
-memakai fakta dan angka dari repo ini. Semua teks bisa diedit langsung di
-PowerPoint; tidak ada slide yang berupa gambar.
+mengikuti versi aktif proyek: **rekomendasi modalitas berbasis sensor bandwidth
+(Mbps) dan kebisingan (dB)** dengan konfirmasi pengguna (HITL).
 
 ## Berkas
 
@@ -12,62 +12,57 @@ PowerPoint; tidak ada slide yang berupa gambar.
 | `disiai-proyek-individu.pdf` | Ekspor PDF untuk cadangan saat presentasi |
 | `../../scripts/build_presentation.py` | Skrip pembangun deck (python-pptx) |
 
-Tangkapan layar diambil dari `docs/poster/assets/ui-*.png`, yaitu frame asli
-prototipe dari `docs/demo/demo-disiai-slideshow.mp4`. Percakapan pada layar
-adalah **data sintetis**, bukan data responden.
+Tangkapan layar diambil dari `docs/poster/assets/ui-*.png` (frame prototipe).
+Percakapan pada layar adalah **data sintetis**, bukan data responden.
 
-## Isi slide
+## Isi slide (versi sensor)
 
 | # | Slide | Pesan utama |
 |---|---|---|
-| 1 | Cover | Identitas proyek dan satu kalimat: rekomendasi adaptif, keputusan tetap pada pengguna |
-| 2 | Latar belakang | Satu mode chat tidak cocok untuk semua situasi (menyetir, ruang publik, butuh kehadiran) |
-| 3 | Tujuan dan ruang lingkup | Tiga tujuan; batas eksplisit: auto-switch hanya setelah ambang dan dapat di-undo, tanpa RAG/fine-tuning, avatar belum real-time |
-| 4 | Solusi | Tiga modalitas dan alur HITL, dengan eksepsi auto-switch berbatas: rekomendasi → terima/tolak → eksekusi + log |
-| 5 | Arsitektur dan tech stack | FastAPI sebagai backend + middleware, Qwen hanya untuk ekstraksi/penulisan, rule engine penentu modalitas |
-| 6 | Alur pengguna | Tujuh langkah dari pesan sampai `evaluation_log`, termasuk catatan chat biasa |
-| 7 | Decision engine | Aturan skor per modalitas, aturan khusus, dan contoh nyata dari run evaluasi |
-| 8 | Antarmuka | Tiga keadaan UI: rekomendasi suara, avatar, dan mode teks |
-| 9 | Hasil evaluasi | 15/15 routing (in-sample), 18/18 HITL tercatat, 3/3 kasus eskalasi, 11,96 detik rata-rata `/recommend` |
-| 10 | Batasan dan rencana | In-sample, avatar mock, usability belum dijalankan, kualitas jawaban dan classifier kepuasan belum dievaluasi |
-| 11 | Kesimpulan | Tiga hal yang bisa dibawa pulang + identitas penutup |
+| 1 | Cover | Identitas proyek: rekomendasi berbasis bandwidth+kebisingan, keputusan tetap pada pengguna |
+| 2 | Latar belakang | Ketidakcocokan modalitas dipengaruhi kondisi jaringan/lingkungan |
+| 3 | Tujuan dan ruang lingkup | Sensor BW+noise, aturan mutlak + HITL, bukti uji; batasan jelas |
+| 4 | Solusi | Tiga modalitas + alur baca sensor -> rekomendasi -> konfirmasi -> eksekusi |
+| 5 | Arsitektur dan tech stack | Frontend sensor, FastAPI, rule engine BWxnoise, Qwen hanya untuk jawaban |
+| 6 | Alur pengguna | Dari pembacaan sensor sampai log; inisiatif tetap menunggu konfirmasi |
+| 7 | Decision engine | Aturan mutlak BW/noise + contoh keputusan |
+| 8 | Antarmuka | Contoh kartu rekomendasi/antarmuka prototipe |
+| 9 | Hasil evaluasi | 9/9 skenario, 27/27 deteksi switching, 9,89 us latensi engine (engine-only) |
+| 10 | Batasan dan rencana | Konformansi aturan != akurasi sensor fisik/usability; end-to-end & usability belum |
+| 11 | Kesimpulan | Aturan sensor berjalan, HITL tetap, bukti+batasan terdokumentasi |
 
-Setiap slide punya **catatan pembicara** (View → Notes Page) berisi kalimat
-kunci yang bisa langsung diucapkan.
+Setiap slide punya **catatan pembicara** (View -> Notes).
 
 ## Sumber angka
 
-Semua angka di slide 9 dan 10 berasal dari run
-`2026-12-02T14:45:09+00:00` (`evaluation/results/latest.json`):
+Angka diambil dari bukti yang benar-benar dijalankan:
 
-- Routing 15/15 — 15 skenario berlabel, **in-sample**.
-- HITL dan log 18/18 — jalur rekomendasi normal; accept 13/18, 5 penolakan memang dirancang.
-- Eskalasi otomatis 3/3 kasus (fallback leksikon, `evaluation/results/escalation_latest.json`), terpisah dari run utama.
-- `/recommend` rata-rata 11,96 detik, median 11,72 detik, p95 17,14 detik.
-- Baseline: tanpa switch 2/15 (13,3%); satu modalitas 5/15 (33,3%).
+- Uji 9 skenario penggunaan (15 Des 2026): **9/9 lulus**, **27/27** deteksi switching sesuai.
+  Sumber: `evaluation/results/sensor_scenarios_latest.md`.
+- Benchmark engine (13 Des 2026, engine-only): **22/22** konformansi, **66/66** deteksi switch,
+  latensi rata-rata **9,89 us** (median 9,40 us, P95 13,00 us, 20.000 pemanggilan).
+  Sumber: `evaluation/results/sensor_matrix_latest.md`.
+- Usability testing: **belum dijalankan (n=0)**.
 
-Jangan mengubah label "in-sample" menjadi klaim generalisasi. Usability
-testing belum dijalankan, jadi deck tidak memuat angka usability.
+Jangan mengubah angka konformansi menjadi klaim akurasi sensor fisik, akurasi pengguna, atau latensi end-to-end.
 
 ## Placeholder yang harus diganti
 
 Cari tanda `[` di `scripts/build_presentation.py`, lalu bangun ulang:
 
-- `[Nama Mahasiswa]`, `[NIM]`, `[Program Studi]` (cover dan slide penutup)
+- `[Nama Mahasiswa]`, `[NIM]`, `[Program Studi]`
 - `[Nama Dosen Pembimbing]`
-- `[Nama Universitas]`, nama fakultas bila berbeda
-- Tahun pada cover dan penutup bila bukan 2026
+- `[Nama Universitas]`
+- Tahun bila bukan 2026
 
 ## Bangun ulang
-
-Butuh Python 3 dan `python-pptx`:
 
 ```powershell
 python -m pip install python-pptx
 python scripts/build_presentation.py
 ```
 
-Ekspor PDF (butuh Microsoft PowerPoint terpasang):
+Ekspor PDF (PowerPoint terpasang):
 
 ```powershell
 $ppt = New-Object -ComObject PowerPoint.Application
@@ -75,16 +70,3 @@ $pres = $ppt.Presentations.Open("$PWD\docs\presentation\disiai-proyek-individu.p
 $pres.SaveAs("$PWD\docs\presentation\disiai-proyek-individu.pdf", 32)
 $pres.Close(); $ppt.Quit()
 ```
-
-Tanpa PowerPoint, buka PPTX di LibreOffice Impress lalu **File → Export as →
-Export as PDF**.
-
-## Catatan gaya
-
-- Palet sama dengan poster: latar `#f3faff`, biru `#3477c6`, navy `#214d81`,
-  tinta `#181d49`, aksen oranye `#ffb400`.
-- Font: **Segoe UI** (aman di Windows dan Office). Poster memakai Montserrat +
-  Poppins; bila ingin sama persis, pasang font itu lalu ganti konstanta `FONT`
-  di skrip.
-- Ukuran judul 29 pt, isi 10–12,5 pt, angka besar 30 pt. Sudah dicek agar tidak
-  meluber dari kotak pada ukuran 16:9.
