@@ -1,0 +1,218 @@
+{
+  "timestamp": "2026-12-15T07:58:57+07:00",
+  "scope": "Uji konformansi 9 skenario penggunaan (bandwidth x kebisingan) pada engine deterministik; nilai sensor diberikan langsung (bukan pengukuran mikrofoni/speedtest nyata).",
+  "total": 9,
+  "passed": 9,
+  "accuracy": 1.0,
+  "switch_checks_total": 27,
+  "switch_checks_passed": 27,
+  "cases": [
+    {
+      "id": "S1",
+      "name": "Koneksi lambat, tempat tenang",
+      "bw": 1.5,
+      "noise": 42.0,
+      "expected": "text",
+      "reason": "Bandwidth <=2,0 Mbps adalah kondisi mutlak Text",
+      "actual": "text",
+      "rule_code": "text_low_bandwidth",
+      "engine_reason": "Rekomendasi Text (aturan mutlak): bandwidth <= 2,0 Mbps (kondisi mutlak Text). Bandwidth: 1.50 Mbps [Lambat (<= 2,0 Mbps)]; Kebisingan: 42.0 dB [Tenang (<= 50,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 1.0,
+        "voice": 0.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": false,
+        "voice": true,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S2",
+      "name": "Koneksi lambat, tempat sedang",
+      "bw": 1.5,
+      "noise": 58.0,
+      "expected": "text",
+      "reason": "Bandwidth <=2,0 Mbps adalah kondisi mutlak Text",
+      "actual": "text",
+      "rule_code": "text_low_bandwidth",
+      "engine_reason": "Rekomendasi Text (aturan mutlak): bandwidth <= 2,0 Mbps (kondisi mutlak Text). Bandwidth: 1.50 Mbps [Lambat (<= 2,0 Mbps)]; Kebisingan: 58.0 dB [Sedang (> 50,0 - 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 1.0,
+        "voice": 0.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": false,
+        "voice": true,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S3",
+      "name": "Koneksi lambat, tempat bising",
+      "bw": 1.5,
+      "noise": 74.0,
+      "expected": "text",
+      "reason": "Bandwidth lambat dan kebisingan tinggi (mutlak Text)",
+      "actual": "text",
+      "rule_code": "text_low_bw_and_high_noise",
+      "engine_reason": "Rekomendasi Text (aturan mutlak): bandwidth <= 2,0 Mbps dan kebisingan > 65,0 dB. Bandwidth: 1.50 Mbps [Lambat (<= 2,0 Mbps)]; Kebisingan: 74.0 dB [Bising (> 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 1.0,
+        "voice": 0.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": false,
+        "voice": true,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S4",
+      "name": "Koneksi sedang, tempat tenang",
+      "bw": 3.0,
+      "noise": 42.0,
+      "expected": "voice",
+      "reason": "Bukan kondisi Text atau Avatar",
+      "actual": "voice",
+      "rule_code": "voice_balanced",
+      "engine_reason": "Rekomendasi Voice (aturan mutlak): bandwidth > 2,0 Mbps dan kebisingan <= 65,0 dB (di luar syarat Avatar). Bandwidth: 3.00 Mbps [Sedang (> 2,0 - 4,0 Mbps)]; Kebisingan: 42.0 dB [Tenang (<= 50,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 0.0,
+        "voice": 1.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": true,
+        "voice": false,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S5",
+      "name": "Koneksi sedang, tempat sedang",
+      "bw": 3.0,
+      "noise": 58.0,
+      "expected": "voice",
+      "reason": "Kombinasi terukur selain kondisi mutlak",
+      "actual": "voice",
+      "rule_code": "voice_balanced",
+      "engine_reason": "Rekomendasi Voice (aturan mutlak): bandwidth > 2,0 Mbps dan kebisingan <= 65,0 dB (di luar syarat Avatar). Bandwidth: 3.00 Mbps [Sedang (> 2,0 - 4,0 Mbps)]; Kebisingan: 58.0 dB [Sedang (> 50,0 - 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 0.0,
+        "voice": 1.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": true,
+        "voice": false,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S6",
+      "name": "Koneksi sedang, tempat bising",
+      "bw": 3.0,
+      "noise": 74.0,
+      "expected": "text",
+      "reason": "Kebisingan >65,0 dB adalah kondisi mutlak Text",
+      "actual": "text",
+      "rule_code": "text_high_noise",
+      "engine_reason": "Rekomendasi Text (aturan mutlak): kebisingan > 65,0 dB (kondisi mutlak Text). Bandwidth: 3.00 Mbps [Sedang (> 2,0 - 4,0 Mbps)]; Kebisingan: 74.0 dB [Bising (> 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 1.0,
+        "voice": 0.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": false,
+        "voice": true,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S7",
+      "name": "Koneksi cepat, tempat tenang",
+      "bw": 8.0,
+      "noise": 42.0,
+      "expected": "avatar",
+      "reason": "Bandwidth >4,0 Mbps dan kebisingan <=50,0 dB",
+      "actual": "avatar",
+      "rule_code": "avatar_fast_bw_quiet",
+      "engine_reason": "Rekomendasi Avatar (aturan mutlak): bandwidth > 4,0 Mbps dan kebisingan <= 50,0 dB. Bandwidth: 8.00 Mbps [Cepat (> 4,0 Mbps)]; Kebisingan: 42.0 dB [Tenang (<= 50,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 0.0,
+        "voice": 0.0,
+        "avatar": 1.0
+      },
+      "switch_detected_from": {
+        "text": true,
+        "voice": true,
+        "avatar": false
+      },
+      "pass": true
+    },
+    {
+      "id": "S8",
+      "name": "Koneksi cepat, tempat sedang",
+      "bw": 8.0,
+      "noise": 58.0,
+      "expected": "voice",
+      "reason": "Tidak memenuhi syarat lingkungan untuk Avatar",
+      "actual": "voice",
+      "rule_code": "voice_balanced",
+      "engine_reason": "Rekomendasi Voice (aturan mutlak): bandwidth > 2,0 Mbps dan kebisingan <= 65,0 dB (di luar syarat Avatar). Bandwidth: 8.00 Mbps [Cepat (> 4,0 Mbps)]; Kebisingan: 58.0 dB [Sedang (> 50,0 - 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 0.0,
+        "voice": 1.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": true,
+        "voice": false,
+        "avatar": true
+      },
+      "pass": true
+    },
+    {
+      "id": "S9",
+      "name": "Koneksi cepat, tempat bising",
+      "bw": 8.0,
+      "noise": 74.0,
+      "expected": "text",
+      "reason": "Kebisingan >65,0 dB adalah kondisi mutlak Text",
+      "actual": "text",
+      "rule_code": "text_high_noise",
+      "engine_reason": "Rekomendasi Text (aturan mutlak): kebisingan > 65,0 dB (kondisi mutlak Text). Bandwidth: 8.00 Mbps [Cepat (> 4,0 Mbps)]; Kebisingan: 74.0 dB [Bising (> 65,0 dB)].",
+      "confidence": 1.0,
+      "scores": {
+        "text": 1.0,
+        "voice": 0.0,
+        "avatar": 0.0
+      },
+      "switch_detected_from": {
+        "text": false,
+        "voice": true,
+        "avatar": true
+      },
+      "pass": true
+    }
+  ]
+}

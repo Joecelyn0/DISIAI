@@ -1,0 +1,735 @@
+{
+  "timestamp": "2026-12-15T07:58:55+07:00",
+  "python_version": "3.12.3",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "scope": "engine-only; no sensors, network, HTTP, database, LLM answer generation, or UI",
+  "cases": 22,
+  "matrix_rule_conformance": {
+    "correct": 22,
+    "total": 22,
+    "accuracy": 1.0
+  },
+  "switch_detection_conformance": {
+    "correct": 66,
+    "total": 66,
+    "accuracy": 1.0,
+    "definition": "recommended_modality differs from current_modality"
+  },
+  "decision_engine_latency_microseconds": {
+    "iterations": 20000,
+    "mean": 28.605225,
+    "median": 19.2,
+    "p95": 49.0,
+    "min": 15.0,
+    "max": 1558.5
+  },
+  "cases_detail": [
+    {
+      "id": "matrix_slow_quiet",
+      "bandwidth_mbps": 1.5,
+      "noise_db": 42.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "matrix_slow_moderate",
+      "bandwidth_mbps": 1.5,
+      "noise_db": 58.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "matrix_slow_noisy",
+      "bandwidth_mbps": 1.5,
+      "noise_db": 74.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "matrix_medium_quiet",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 42.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "matrix_medium_moderate",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 58.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "matrix_medium_noisy",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 74.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "matrix_fast_quiet",
+      "bandwidth_mbps": 8.0,
+      "noise_db": 42.0,
+      "expected": "avatar",
+      "actual": "avatar",
+      "correct": true
+    },
+    {
+      "id": "matrix_fast_moderate",
+      "bandwidth_mbps": 8.0,
+      "noise_db": 58.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "matrix_fast_noisy",
+      "bandwidth_mbps": 8.0,
+      "noise_db": 74.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "bw_2_00",
+      "bandwidth_mbps": 2.0,
+      "noise_db": 58.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "bw_2_01",
+      "bandwidth_mbps": 2.0001,
+      "noise_db": 58.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "bw_4_00",
+      "bandwidth_mbps": 4.0,
+      "noise_db": 42.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "bw_4_01",
+      "bandwidth_mbps": 4.0001,
+      "noise_db": 42.0,
+      "expected": "avatar",
+      "actual": "avatar",
+      "correct": true
+    },
+    {
+      "id": "noise_50_00",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 50.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "noise_50_01",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 50.0001,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "noise_65_00",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 65.0,
+      "expected": "voice",
+      "actual": "voice",
+      "correct": true
+    },
+    {
+      "id": "noise_65_01",
+      "bandwidth_mbps": 3.0,
+      "noise_db": 65.0001,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "partial_low_bw",
+      "bandwidth_mbps": 1.5,
+      "noise_db": null,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "partial_noisy",
+      "bandwidth_mbps": null,
+      "noise_db": 74.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "partial_fast_bw",
+      "bandwidth_mbps": 8.0,
+      "noise_db": null,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "partial_moderate_noise",
+      "bandwidth_mbps": null,
+      "noise_db": 58.0,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    },
+    {
+      "id": "both_unknown",
+      "bandwidth_mbps": null,
+      "noise_db": null,
+      "expected": "text",
+      "actual": "text",
+      "correct": true
+    }
+  ],
+  "switch_checks_detail": [
+    {
+      "case_id": "matrix_slow_quiet",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_quiet",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_quiet",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_moderate",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_moderate",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_moderate",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_noisy",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_noisy",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_slow_noisy",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_quiet",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_quiet",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_quiet",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_moderate",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_moderate",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_moderate",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_noisy",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_noisy",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_medium_noisy",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_quiet",
+      "current_modality": "text",
+      "recommended_modality": "avatar",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_quiet",
+      "current_modality": "voice",
+      "recommended_modality": "avatar",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_quiet",
+      "current_modality": "avatar",
+      "recommended_modality": "avatar",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_moderate",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_moderate",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_moderate",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_noisy",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_noisy",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "matrix_fast_noisy",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_00",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_00",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_00",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_01",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_01",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "bw_2_01",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_00",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_00",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_00",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_01",
+      "current_modality": "text",
+      "recommended_modality": "avatar",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_01",
+      "current_modality": "voice",
+      "recommended_modality": "avatar",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "bw_4_01",
+      "current_modality": "avatar",
+      "recommended_modality": "avatar",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_00",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_00",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_00",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_01",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_01",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "noise_50_01",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_00",
+      "current_modality": "text",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_00",
+      "current_modality": "voice",
+      "recommended_modality": "voice",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_00",
+      "current_modality": "avatar",
+      "recommended_modality": "voice",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_01",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_01",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "noise_65_01",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_low_bw",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "partial_low_bw",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_low_bw",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_noisy",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "partial_noisy",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_noisy",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_fast_bw",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "partial_fast_bw",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_fast_bw",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_moderate_noise",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "partial_moderate_noise",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "partial_moderate_noise",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "both_unknown",
+      "current_modality": "text",
+      "recommended_modality": "text",
+      "expected_switch": false,
+      "actual_switch": false,
+      "correct": true
+    },
+    {
+      "case_id": "both_unknown",
+      "current_modality": "voice",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    },
+    {
+      "case_id": "both_unknown",
+      "current_modality": "avatar",
+      "recommended_modality": "text",
+      "expected_switch": true,
+      "actual_switch": true,
+      "correct": true
+    }
+  ],
+  "interpretation": "Conformance to the implemented rule table, not empirical accuracy against user labels or evidence of generalization."
+}
